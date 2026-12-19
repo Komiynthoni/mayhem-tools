@@ -3,19 +3,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="BgBrush" Color="#111113" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#18181B" />
-        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#222226" />
-        <SolidColorBrush x:Key="BorderBrushDark" Color="#2A2A2F" />
-        <SolidColorBrush x:Key="BorderFocusBrush" Color="#52525B" />
-        <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5" />
-        <SolidColorBrush x:Key="MutedBrush" Color="#9898A3" />
-        <SolidColorBrush x:Key="DimBrush" Color="#5C5C66" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#E4E4E7" />
-        <SolidColorBrush x:Key="OkBrush" Color="#4ADE80" />
+        <!-- Winter Frost Palette (matches web v2.4) -->
+        <SolidColorBrush x:Key="BgBrush" Color="#0E131B" />
+        <LinearGradientBrush x:Key="WindowBgBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#111926" Offset="0" />
+            <GradientStop Color="#0E131B" Offset="0.55" />
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="TitleBarBrush" Color="#111824" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#EB151D29" />
+        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#1C2738" />
+        <SolidColorBrush x:Key="BorderBrushDark" Color="#273549" />
+        <SolidColorBrush x:Key="BorderFocusBrush" Color="#4C6B8A" />
+        <SolidColorBrush x:Key="TextBrush" Color="#F0F6FC" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#8FA5BD" />
+        <SolidColorBrush x:Key="DimBrush" Color="#53677E" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#BAE6FD" />
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#E0F2FE" />
+        <SolidColorBrush x:Key="OkBrush" Color="#5EEAD4" />
+        <SolidColorBrush x:Key="WarnBrush" Color="#FBBF24" />
         <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
-        <SolidColorBrush x:Key="DangerBgBrush" Color="#1F1416" />
-        <SolidColorBrush x:Key="DangerBorderBrush" Color="#5C2629" />
+        <SolidColorBrush x:Key="DangerBgBrush" Color="#1D151B" />
+        <SolidColorBrush x:Key="DangerBorderBrush" Color="#5E2930" />
 
         <!-- Minimal flat button -->
         <Style x:Key="DarkButton" TargetType="Button">
@@ -53,10 +61,10 @@
             </Setter>
         </Style>
 
-        <!-- Primary bright button -->
+        <!-- Primary frost button -->
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource DarkButton}">
             <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-            <Setter Property="Foreground" Value="#111113" />
+            <Setter Property="Foreground" Value="#0B131E" />
             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Template">
@@ -72,8 +80,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FFFFFF" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentHoverBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.38" />
@@ -89,7 +97,7 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Width" Value="30" />
+            <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="26" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Cursor" Value="Hand" />
@@ -160,13 +168,13 @@
             </Setter>
         </Style>
 
-        <!-- Compact pill toggle (Pin / Sound) -->
+        <!-- Compact pill toggle (Pin / Opacity / Sound) -->
         <Style x:Key="TogglePillButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDark}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Padding" Value="7,3" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Cursor" Value="Hand" />
@@ -227,7 +235,7 @@
             </Setter>
         </Style>
 
-        <!-- Dark sleek ScrollBar -->
+        <!-- Dark frost ScrollBar -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="7" />
             <Setter Property="Background" Value="Transparent" />
@@ -239,7 +247,7 @@
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="#323238" CornerRadius="4" Margin="1,0" />
+                                            <Border Background="#2F425A" CornerRadius="4" Margin="1,0" />
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
