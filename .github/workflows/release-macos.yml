@@ -1,0 +1,53 @@
+name: Build and Release macOS (Apple Silicon)
+
+on:
+  push:
+    tags:
+      - "v*-macos*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2-macos)"
+        required: true
+        default: "v1.2-macos"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish Apple Silicon (osx-arm64)
+        run: >
+          dotnet publish MayhemTranslatorMac/MayhemTranslatorMac.csproj
+          -c Release -r osx-arm64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish
+
+      - name: Package MayhemTranslator.app
+        run: |
+          rm -f publish/*.pdb
+          mkdir -p "MayhemTranslator.app/Contents/MacOS"
+          cp packaging/Info.plist "MayhemTranslator.app/Contents/Info.plist"
+          cp -R publish/* "MayhemTranslator.app/Contents/MacOS/"
+          chmod +x "MayhemTranslator.app/Contents/MacOS/MayhemTranslator"
+          codesign --force --deep --sign - "MayhemTranslator.app"
+          ditto -c -k --keepParent "MayhemTranslator.app" "MayhemTranslator-macOS-arm64.zip"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" MayhemTranslator-macOS-arm64.zip \
+            --title "Mayhem Translator $TAG (Apple Silicon)" \
+            --notes "Native Apple Silicon (arm64) macOS app built with C# Avalonia. First launch: unzip, then right-click MayhemTranslator.app and select Open."
