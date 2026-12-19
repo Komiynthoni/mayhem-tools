@@ -16,13 +16,10 @@ permissions:
 
 jobs:
   build-windows:
-    if: "!contains(github.ref_name, 'macos')"
     runs-on: windows-latest
     steps:
-      - name: Checkout Windows (main)
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: main
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
@@ -43,13 +40,10 @@ jobs:
           path: publish/MayhemTranslator.exe
 
   build-macos:
-    if: "!contains(github.ref_name, 'macos')"
     runs-on: macos-14
     steps:
-      - name: Checkout Apple Silicon (apple-silicon)
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: apple-silicon
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
@@ -83,10 +77,8 @@ jobs:
     needs: [build-windows, build-macos]
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main for CHANGELOG.md
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: main
 
       - name: Download artifacts
         uses: actions/download-artifact@v4

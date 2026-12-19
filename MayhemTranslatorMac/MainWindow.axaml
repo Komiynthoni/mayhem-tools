@@ -1,0 +1,568 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MayhemTranslatorMac.MainWindow"
+        Title="Mayhem Translator"
+        Width="660"
+        Height="505"
+        MinWidth="620"
+        MinHeight="475"
+        WindowStartupLocation="CenterScreen"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        CanResize="True"
+        KeyDown="Window_KeyDown">
+
+    <Border Background="{StaticResource WindowBgBrush}"
+            BorderBrush="{StaticResource BorderBrushDark}"
+            BorderThickness="1"
+            CornerRadius="12"
+            ClipToBounds="True">
+        <Grid>
+            <!-- Subtle Falling Snow Layer -->
+            <Canvas x:Name="SnowCanvas"
+                    IsHitTestVisible="False"
+                    ClipToBounds="True" />
+
+            <!-- Main Layout -->
+            <Grid RowDefinitions="46,*,48">
+                <!-- Custom Launcher Title Bar -->
+                <Border Grid.Row="0"
+                        Background="{StaticResource TitleBarBrush}"
+                        BorderBrush="{StaticResource BorderBrushDark}"
+                        BorderThickness="0,0,0,1"
+                        CornerRadius="12,12,0,0"
+                        PointerPressed="TitleBar_PointerPressed">
+                    <Grid Margin="14,0,10,0" ColumnDefinitions="Auto,*,Auto">
+                        <!-- Navigation Tabs -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="3">
+                            <Button x:Name="TabTranslatorBtn"
+                                    Content="Translator"
+                                    Classes="nav"
+                                    Click="TabTranslatorBtn_Click" />
+                            <Button x:Name="TabGuideBtn"
+                                    Content="Guide"
+                                    Classes="nav"
+                                    Click="TabGuideBtn_Click" />
+                            <Button x:Name="TabChangelogBtn"
+                                    Content="Changelog"
+                                    Classes="nav"
+                                    Click="TabChangelogBtn_Click" />
+                            <Button x:Name="TabDisclaimerBtn"
+                                    Content="Disclaimer"
+                                    Classes="nav"
+                                    Click="TabDisclaimerBtn_Click" />
+                        </StackPanel>
+
+                        <!-- Desktop Controls -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="5">
+                            <Button x:Name="OpacityBtn"
+                                    Content="100%"
+                                    ToolTip.Tip="Cycle window opacity"
+                                    Classes="pill"
+                                    Click="OpacityBtn_Click" />
+                            <Button x:Name="PinBtn"
+                                    Content="Pin: Off"
+                                    ToolTip.Tip="Keep window on top"
+                                    Classes="pill"
+                                    Click="PinBtn_Click" />
+                            <Button x:Name="SoundBtn"
+                                    Content="Sound: On"
+                                    Classes="pill"
+                                    Click="SoundBtn_Click" />
+                            <Button x:Name="VoiceBtn"
+                                    Content="Voice"
+                                    ToolTip.Tip="Customize macOS TTS voice and speed"
+                                    Classes="pill"
+                                    Margin="0,0,4,0"
+                                    Click="VoiceBtn_Click" />
+                            <Button Content="—"
+                                    Classes="winctrl"
+                                    Click="MinimizeBtn_Click" />
+                            <Button Content="✕"
+                                    Classes="winctrl winclose"
+                                    Click="CloseBtn_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- TRANSLATOR VIEW -->
+                <Grid x:Name="TranslatorView"
+                      Grid.Row="1"
+                      Margin="22,16,22,10"
+                      RowDefinitions="Auto,Auto,*">
+
+                    <!-- Heading + Counter -->
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="7">
+                            <TextBlock Text="❄"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       FontSize="18"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Mayhem Translator"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="19"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="CounterText"
+                                   Text="0 / 9"
+                                   FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                   FontSize="13"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- Input + 9 Digit Slots Card -->
+                    <Border Grid.Row="1"
+                            Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrushDark}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="14"
+                            Margin="0,0,0,12">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,8,Auto">
+                                <TextBox x:Name="CodeInput"
+                                         Grid.Column="0"
+                                         MaxLength="9"
+                                         Watermark="ABBJJIEDB"
+                                         Classes="codeinput"
+                                         TextChanged="CodeInput_TextChanged" />
+
+                                <Button Grid.Column="2"
+                                        Content="Clear"
+                                        Classes="dark"
+                                        Width="72"
+                                        Click="ClearBtn_Click" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,8,Auto">
+                                <UniformGrid x:Name="SlotsGrid"
+                                             Grid.Column="0"
+                                             Rows="1"
+                                             Columns="9"
+                                             Cursor="Hand"
+                                             PointerPressed="SlotsGrid_PointerPressed" />
+
+                                <Button x:Name="CopyBtn"
+                                        Grid.Column="2"
+                                        Content="Copy"
+                                        Classes="primary"
+                                        Width="72"
+                                        IsEnabled="False"
+                                        Click="CopyBtn_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 5x2 Clickable NATO Key Grid -->
+                    <UniformGrid x:Name="KeyGrid"
+                                 Grid.Row="2"
+                                 Rows="2"
+                                 Columns="5"
+                                 VerticalAlignment="Top" />
+                </Grid>
+
+                <!-- ASCENSION GUIDE VIEW -->
+                <ScrollViewer x:Name="GuideView"
+                              Grid.Row="1"
+                              IsVisible="False"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="22,18,18,14">
+                    <StackPanel Spacing="8">
+                        <StackPanel Spacing="3" Margin="0,0,0,6">
+                            <TextBlock Text="Dr. Bright’s Facility Mayhem Ascension Guide"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="By Inter"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       FontSize="12.5" />
+                            <TextBlock Text="Hi, I wanted to quickly make this guide on how to ascend in Mayhem. It’s honestly quite simple once you do it a couple times."
+                                       Foreground="#D6E4F2"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Margin="0,6,0,0" />
+                        </StackPanel>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="STEP 1" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    Reach <Run FontWeight="SemiBold" Foreground="#F0F6FC">Tier-5</Run>.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="STEP 2" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    The puppet needs to go to <Run FontWeight="SemiBold" Foreground="#F0F6FC">SERVERS</Run> and interact with a server that has a blinking green light and plays a beeping sound.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="STEP 3" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    Once that’s done, the puppet needs to hold <Run FontWeight="SemiBold" Foreground="#F0F6FC">E</Run> on <Run FontWeight="SemiBold" Foreground="#F0F6FC">3 computers</Run> around the facility. The best method is having 079 search for them—they glow blue.
+                                </TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="8,2,0,0" TextWrapping="Wrap">
+                                    • <Run FontWeight="SemiBold" Foreground="#F0F6FC">LCZ</Run> (1 guaranteed — do before decontamination): <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#BAE6FD">PT-00</Run> or <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#BAE6FD">PC-15</Run>
+                                </TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="8,0,0,0" TextWrapping="Wrap">
+                                    • <Run FontWeight="SemiBold" Foreground="#F0F6FC">HCZ</Run>: <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#BAE6FD">127 containment</Run> or <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#BAE6FD">TestRoom</Run>
+                                </TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="8,0,0,0" TextWrapping="Wrap">
+                                    • <Run FontWeight="SemiBold" Foreground="#F0F6FC">EZ</Run>: Any of the offices
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 4" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    There will be a phone ringing somewhere in <Run FontWeight="SemiBold" Foreground="#F0F6FC">EZ</Run>. The puppet has to hit <Run FontWeight="SemiBold" Foreground="#F0F6FC">E</Run> on it and listen to the NATO alphabet the phone is saying.
+                                </TextBlock>
+
+                                <UniformGrid x:Name="GuideMiniKey" Rows="5" Columns="2" />
+
+                                <TextBlock Text="You then have to translate 9 words into 9 numbers. For example:" Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap" />
+
+                                <Border Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="7" Padding="10,8">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Alpha Imminent Foxtrot Foxtrot Foxtrot Bravo Echo Golf Delta" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                                        <TextBlock Text="085551463" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Button Content="Open Translator →"
+                                        Classes="dark"
+                                        HorizontalAlignment="Left"
+                                        Click="TabTranslatorBtn_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 5" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    You now need to get teleported to <Run FontWeight="SemiBold" Foreground="#F0F6FC">Warhead</Run> and go to the nuke console. On the lower left side there will be a number pad. The puppet has to hit <Run FontWeight="SemiBold" Foreground="#F0F6FC">E</Run> on each number from the code you deciphered earlier, and you will see the numbers on your screen as you enter them.
+                                </TextBlock>
+                                <Border Background="{StaticResource DangerBgBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="7" Padding="10,7">
+                                    <TextBlock Text="IF YOU ENTER THE WRONG CODE THE ALPHA WARHEAD DETONATES INSTANTLY."
+                                               FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource DangerBrush}"
+                                               TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="STEP 6" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    It’s recommended that you have a path to <Run FontWeight="SemiBold" Foreground="#F0F6FC">SCP-079’s chamber</Run> before hitting <Run FontWeight="SemiBold" Foreground="#F0F6FC">Ok</Run>. After you hit <Run FontWeight="SemiBold" Foreground="#F0F6FC">Ok</Run>, you will have <Run FontWeight="SemiBold" Foreground="#F0F6FC">60 seconds</Run> to run back to SCP-079’s chamber and shoot the button.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="STEP 7" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Foreground="#D6E4F2" FontSize="13" TextWrapping="Wrap">
+                                    After that, <Run FontWeight="SemiBold" Foreground="#F0F6FC">SCP-079</Run> will become a Tutorial and you simply have to escape at the exit to get an SCP victory.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- CHANGELOG VIEW -->
+                <ScrollViewer x:Name="ChangelogView"
+                              Grid.Row="1"
+                              IsVisible="False"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="22,18,18,14">
+                    <StackPanel Spacing="8">
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="Changelog"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="8">
+                                <TextBlock x:Name="UpdateStatusText"
+                                           Text=""
+                                           FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                           FontSize="11"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button x:Name="CheckUpdatesBtn"
+                                        Content="Check for updates"
+                                        Classes="dark"
+                                        Padding="10,4"
+                                        FontSize="11.5"
+                                        Click="CheckUpdatesBtn_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.3-macos" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 19, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Added automatic update check + install prompt</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Added this changelog tab</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Added no-data-collection note and GitHub link at the bottom</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.2-macos" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 19, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• First Apple Silicon (arm64) macOS build</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Winter theme + falling snow, opacity, and pin toggle</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Native macOS voice settings (voice picker + speed), Guide, and Disclaimer</TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- DISCLAIMER VIEW -->
+                <Grid x:Name="DisclaimerView"
+                      Grid.Row="1"
+                      IsVisible="False"
+                      Margin="22,22,22,14">
+                    <Border VerticalAlignment="Top"
+                            Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrushDark}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="18,16">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Disclaimer"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="18"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Foreground="#D6E4F2"
+                                       FontSize="13.5"
+                                       LineHeight="22"
+                                       TextWrapping="Wrap">
+                                This program was written entirely by AI and I do not take any creative credit over it. I purely had the idea of creating it. If you have any suggestions, you can either make a fork of it or message me on <Run Foreground="#A855F7" FontWeight="SemiBold">Discord</Run> <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#F0F6FC">@1nter</Run>.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Footer -->
+                <Border Grid.Row="2" Padding="16,4,16,8">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock Text="Your data is not collected or stored. The project is open-source on"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <Button Content="GitHub"
+                                    Click="GitHubLink_Click"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="0"
+                                    FontSize="11.5"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Cursor="Hand"
+                                    VerticalAlignment="Center" />
+                            <TextBlock Text="."
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Margin="-4,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="VersionText"
+                                   Text="v1.3 · Apple Silicon · Last updated Dec 19, 2026"
+                                   FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource DimBrush}"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- macOS TTS Voice Settings Overlay -->
+            <Grid x:Name="VoiceOverlay"
+                  IsVisible="False"
+                  Background="#B0070B12"
+                  PointerPressed="VoiceOverlay_PointerPressed">
+                <Border Width="380"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Background="#151D29"
+                        BorderBrush="{StaticResource BorderFocusBrush}"
+                        BorderThickness="1"
+                        CornerRadius="11"
+                        Padding="18,16"
+                        PointerPressed="VoiceCard_PointerPressed">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <TextBlock Text="Voice Settings"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button Content="✕"
+                                    Classes="winctrl"
+                                    HorizontalAlignment="Right"
+                                    Click="VoiceCloseBtn_Click" />
+                        </Grid>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="VOICE"
+                                       FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource MutedBrush}" />
+                            <ComboBox x:Name="VoiceCombo"
+                                      HorizontalAlignment="Stretch"
+                                      Background="{StaticResource BgBrush}"
+                                      BorderBrush="{StaticResource BorderBrushDark}"
+                                      Foreground="{StaticResource TextBrush}"
+                                      SelectionChanged="VoiceCombo_SelectionChanged" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <Grid>
+                                <TextBlock Text="SPEED (WPM)"
+                                           FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource MutedBrush}" />
+                                <TextBlock x:Name="RateValueText"
+                                           Text="210"
+                                           FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource AccentBrush}"
+                                           HorizontalAlignment="Right" />
+                            </Grid>
+                            <Slider x:Name="RateSlider"
+                                    Minimum="140"
+                                    Maximum="280"
+                                    Value="210"
+                                    TickFrequency="10"
+                                    IsSnapToTickEnabled="True"
+                                    ValueChanged="RateSlider_ValueChanged" />
+                        </StackPanel>
+
+                        <Grid Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="6">
+                                <Button Content="Test Voice"
+                                        Classes="dark"
+                                        Click="TestVoiceBtn_Click" />
+                                <Button Content="Reset"
+                                        Classes="dark"
+                                        Click="ResetVoiceBtn_Click" />
+                            </StackPanel>
+
+                            <Button Content="Done"
+                                    Classes="primary"
+                                    HorizontalAlignment="Right"
+                                    Padding="16,6"
+                                    Click="VoiceCloseBtn_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Update Prompt Overlay -->
+            <Grid x:Name="UpdateOverlay"
+                  IsVisible="False"
+                  Background="#B0070B12"
+                  PointerPressed="UpdateOverlay_PointerPressed">
+                <Border Width="400"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Background="#151D29"
+                        BorderBrush="{StaticResource BorderFocusBrush}"
+                        BorderThickness="1"
+                        CornerRadius="11"
+                        Padding="18,16"
+                        PointerPressed="UpdateCard_PointerPressed">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <TextBlock Text="Update Available"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button x:Name="UpdateCloseBtn"
+                                    Content="✕"
+                                    Classes="winctrl"
+                                    HorizontalAlignment="Right"
+                                    Click="UpdateLaterBtn_Click" />
+                        </Grid>
+
+                        <TextBlock x:Name="UpdateVersionLine"
+                                   Text="v1.3 → v1.4-macos"
+                                   FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                   FontSize="12"
+                                   Foreground="{StaticResource AccentBrush}" />
+
+                        <Border Background="{StaticResource BgBrush}"
+                                BorderBrush="{StaticResource BorderBrushDark}"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="10,8"
+                                MaxHeight="140">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock x:Name="UpdateNotesText"
+                                           Foreground="#D6E4F2"
+                                           FontSize="12.5"
+                                           TextWrapping="Wrap" />
+                            </ScrollViewer>
+                        </Border>
+
+                        <TextBlock x:Name="UpdateProgressText"
+                                   Text=""
+                                   FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                   FontSize="11.5"
+                                   Foreground="{StaticResource OkBrush}"
+                                   IsVisible="False" />
+
+                        <Grid Margin="0,2,0,0">
+                            <Button x:Name="UpdateLaterBtn"
+                                    Content="Later"
+                                    Classes="dark"
+                                    HorizontalAlignment="Left"
+                                    Click="UpdateLaterBtn_Click" />
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                                <Button x:Name="UpdateOpenGithubBtn"
+                                        Content="GitHub"
+                                        Classes="dark"
+                                        Click="UpdateOpenGithubBtn_Click" />
+                                <Button x:Name="UpdateInstallBtn"
+                                        Content="Install Update"
+                                        Classes="primary"
+                                        Padding="14,6"
+                                        Click="UpdateInstallBtn_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
