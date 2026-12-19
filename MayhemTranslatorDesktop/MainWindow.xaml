@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Mayhem Translator"
         Width="660"
-        Height="490"
+        Height="505"
         MinWidth="620"
-        MinHeight="460"
+        MinHeight="475"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -30,7 +30,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="46" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="30" />
+                    <RowDefinition Height="48" />
                 </Grid.RowDefinitions>
 
                 <!-- Custom Launcher Title Bar -->
@@ -53,12 +53,17 @@
                                     Content="Translator"
                                     Style="{StaticResource NavTabButton}"
                                     Click="TabTranslatorBtn_Click"
-                                    Margin="0,0,4,0" />
+                                    Margin="0,0,3,0" />
                             <Button x:Name="TabGuideBtn"
-                                    Content="Ascension Guide"
+                                    Content="Guide"
                                     Style="{StaticResource NavTabButton}"
                                     Click="TabGuideBtn_Click"
-                                    Margin="0,0,4,0" />
+                                    Margin="0,0,3,0" />
+                            <Button x:Name="TabChangelogBtn"
+                                    Content="Changelog"
+                                    Style="{StaticResource NavTabButton}"
+                                    Click="TabChangelogBtn_Click"
+                                    Margin="0,0,3,0" />
                             <Button x:Name="TabDisclaimerBtn"
                                     Content="Disclaimer"
                                     Style="{StaticResource NavTabButton}"
@@ -346,6 +351,86 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <!-- CHANGELOG VIEW -->
+                <ScrollViewer x:Name="ChangelogView"
+                              Grid.Row="1"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="22,18,18,14">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Text="Changelog"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock x:Name="UpdateStatusText"
+                                           Text=""
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <Button x:Name="CheckUpdatesBtn"
+                                        Content="Check for updates"
+                                        Style="{StaticResource DarkButton}"
+                                        Padding="10,4"
+                                        FontSize="11.5"
+                                        Click="CheckUpdatesBtn_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="v1.3" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 19, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Added automatic update check + install prompt</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Added this changelog tab</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Added no-data-collection note and GitHub link at the bottom</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="v1.2" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 18, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Removed the 60s sprint timer since there's already one in-game</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Added TTS voice settings (voice picker, speed, volume, test button)</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Added Disclaimer tab</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="v1.1" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 18, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Winter theme + falling snow</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Added window opacity toggle</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,4">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="v1.0" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 18, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• First C# desktop build</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• 9-letter NATO translator with spoken callouts and Ascension Guide</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Always-on-top pin toggle</TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <!-- DISCLAIMER VIEW -->
                 <Grid x:Name="DisclaimerView"
                       Grid.Row="1"
@@ -374,14 +459,24 @@
                 </Grid>
 
                 <!-- Footer -->
-                <Border Grid.Row="2" Padding="16,0">
-                    <TextBlock x:Name="VersionText"
-                               Text="v1.2 · Last updated Dec 18, 2026"
-                               FontFamily="Consolas"
-                               FontSize="11"
-                               Foreground="{StaticResource DimBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
+                <Border Grid.Row="2" Padding="16,4,16,8">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock FontSize="11.5"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,2">
+                            Your data is not collected or stored. The project is open-source on
+                            <Hyperlink NavigateUri="https://github.com/Komiynthoni/mayhem-tools"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       RequestNavigate="GitHubLink_RequestNavigate">GitHub</Hyperlink>.
+                        </TextBlock>
+                        <TextBlock x:Name="VersionText"
+                                   Text="v1.3 · Last updated Dec 19, 2026"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource DimBrush}"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
                 </Border>
             </Grid>
 
@@ -489,6 +584,88 @@
                                     HorizontalAlignment="Right"
                                     Padding="16,6"
                                     Click="VoiceCloseBtn_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Update Prompt Overlay -->
+            <Grid x:Name="UpdateOverlay"
+                  Visibility="Collapsed"
+                  Background="#B0070B12"
+                  MouseLeftButtonDown="UpdateOverlay_MouseLeftButtonDown">
+                <Border Width="400"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Background="#151D29"
+                        BorderBrush="{StaticResource BorderFocusBrush}"
+                        BorderThickness="1"
+                        CornerRadius="11"
+                        Padding="18,16"
+                        MouseLeftButtonDown="UpdateCard_MouseLeftButtonDown">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="Update Available"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button x:Name="UpdateCloseBtn"
+                                    Content="✕"
+                                    Style="{StaticResource WinCtrlButton}"
+                                    HorizontalAlignment="Right"
+                                    Click="UpdateLaterBtn_Click" />
+                        </Grid>
+
+                        <TextBlock x:Name="UpdateVersionLine"
+                                   Text="v1.3 → v1.4"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   Foreground="{StaticResource AccentBrush}"
+                                   Margin="0,0,0,10" />
+
+                        <Border Background="{StaticResource BgBrush}"
+                                BorderBrush="{StaticResource BorderBrushDark}"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="10,8"
+                                MaxHeight="140"
+                                Margin="0,0,0,12">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <TextBlock x:Name="UpdateNotesText"
+                                           Foreground="#D6E4F2"
+                                           FontSize="12.5"
+                                           TextWrapping="Wrap" />
+                            </ScrollViewer>
+                        </Border>
+
+                        <TextBlock x:Name="UpdateProgressText"
+                                   Text=""
+                                   FontFamily="Consolas"
+                                   FontSize="11.5"
+                                   Foreground="{StaticResource OkBrush}"
+                                   Visibility="Collapsed"
+                                   Margin="0,0,0,10" />
+
+                        <Grid>
+                            <Button x:Name="UpdateLaterBtn"
+                                    Content="Later"
+                                    Style="{StaticResource DarkButton}"
+                                    HorizontalAlignment="Left"
+                                    Click="UpdateLaterBtn_Click" />
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="UpdateOpenGithubBtn"
+                                        Content="GitHub"
+                                        Style="{StaticResource DarkButton}"
+                                        Margin="0,0,6,0"
+                                        Click="UpdateOpenGithubBtn_Click" />
+                                <Button x:Name="UpdateInstallBtn"
+                                        Content="Install Update"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Padding="14,6"
+                                        Click="UpdateInstallBtn_Click" />
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>

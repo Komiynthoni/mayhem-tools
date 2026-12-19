@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Speech.Synthesis;
 using System.Text;
 using System.Text.Json;
@@ -6,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
@@ -14,8 +16,9 @@ namespace MayhemTranslatorDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.2";
-    private const string LastUpdated = "Dec 18, 2026 · 11:33 PM EST";
+    private const string AppVersion = "v1.3";
+    private const string LastUpdated = "Dec 19, 2026 · 12:13 AM EST";
+    private static readonly Version CurrentVersion = new(1, 3);
     private const int DefaultRate = 2;
     private const int DefaultVolume = 100;
 
@@ -28,6 +31,7 @@ public partial class MainWindow : Window
     {
         Translator,
         Guide,
+        Changelog,
         Disclaimer,
     }
 
@@ -84,8 +88,10 @@ public partial class MainWindow : Window
     private bool _isInitialized;
     private bool _isUpdatingInput;
     private bool _isSyncingVoiceUi;
+    private bool _isDownloadingUpdate;
     private int _opacityIndex;
     private string _currentOutput = string.Empty;
+    private UpdateInfo? _pendingUpdate;
 
     public MainWindow()
     {
@@ -130,11 +136,12 @@ public partial class MainWindow : Window
 
         _isInitialized = true;
 
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
             InitSnow();
             _snowTimer.Start();
             CodeInput.Focus();
+            await CheckForUpdatesAsync(silentIfUpToDate: true);
         };
 
         Closed += (_, _) =>
@@ -533,6 +540,7 @@ public partial class MainWindow : Window
     {
         TranslatorView.Visibility = tab == ActiveTab.Translator ? Visibility.Visible : Visibility.Collapsed;
         GuideView.Visibility = tab == ActiveTab.Guide ? Visibility.Visible : Visibility.Collapsed;
+        ChangelogView.Visibility = tab == ActiveTab.Changelog ? Visibility.Visible : Visibility.Collapsed;
         DisclaimerView.Visibility = tab == ActiveTab.Disclaimer ? Visibility.Visible : Visibility.Collapsed;
 
         var surface = (Brush)FindResource("SurfaceBrush");
@@ -549,10 +557,51 @@ public partial class MainWindow : Window
 
         StyleTab(TabTranslatorBtn, tab == ActiveTab.Translator);
         StyleTab(TabGuideBtn, tab == ActiveTab.Guide);
+        StyleTab(TabChangelogBtn, tab == ActiveTab.Changelog);
         StyleTab(TabDisclaimerBtn, tab == ActiveTab.Disclaimer);
 
         if (tab == ActiveTab.Translator)
             CodeInput.Focus();
+    }
+
+    private async Task CheckForUpdatesAsync(bool silentIfUpToDate)
+    {
+        CheckUpdatesBtn.IsEnabled = false;
+        if (!silentIfUpToDate)
+        {
+            UpdateStatusText.Text = "Checking...";
+            UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+        }
+
+        var update = await UpdateService.CheckForUpdateAsync(CurrentVersion);
+        CheckUpdatesBtn.IsEnabled = true;
+
+        if (update is not null)
+        {
+            _pendingUpdate = update;
+            UpdateStatusText.Text = $"{update.TagName} available";
+            UpdateStatusText.Foreground = (Brush)FindResource("OkBrush");
+            ShowUpdatePrompt(update);
+        }
+        else if (!silentIfUpToDate)
+        {
+            UpdateStatusText.Text = "Up to date";
+            UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+        }
+    }
+
+    private void ShowUpdatePrompt(UpdateInfo update)
+    {
+        UpdateVersionLine.Text = $"{AppVersion} → {update.TagName}";
+        UpdateNotesText.Text = string.IsNullOrWhiteSpace(update.Notes)
+            ? "A new version is ready to install."
+            : update.Notes;
+        UpdateProgressText.Visibility = Visibility.Collapsed;
+        UpdateProgressText.Text = string.Empty;
+        UpdateInstallBtn.IsEnabled = true;
+        UpdateLaterBtn.IsEnabled = true;
+        UpdateCloseBtn.IsEnabled = true;
+        UpdateOverlay.Visibility = Visibility.Visible;
     }
 
     private void SetVoiceOverlayVisible(bool visible)
@@ -686,7 +735,76 @@ public partial class MainWindow : Window
 
     private void TabGuideBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Guide);
 
+    private void TabChangelogBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Changelog);
+
     private void TabDisclaimerBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Disclaimer);
+
+    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e) =>
+        await CheckForUpdatesAsync(silentIfUpToDate: false);
+
+    private void UpdateLaterBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDownloadingUpdate)
+            return;
+        UpdateOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void UpdateOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isDownloadingUpdate)
+            UpdateOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void UpdateCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    private void UpdateOpenGithubBtn_Click(object sender, RoutedEventArgs e)
+    {
+        string url = _pendingUpdate?.ReleaseUrl ?? "https://github.com/Komiynthoni/mayhem-tools/releases";
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Ignore browser errors
+        }
+    }
+
+    private async void UpdateInstallBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null || _isDownloadingUpdate)
+            return;
+
+        _isDownloadingUpdate = true;
+        UpdateInstallBtn.IsEnabled = false;
+        UpdateLaterBtn.IsEnabled = false;
+        UpdateCloseBtn.IsEnabled = false;
+        UpdateProgressText.Foreground = (Brush)FindResource("OkBrush");
+        UpdateProgressText.Text = "Downloading update... 0%";
+        UpdateProgressText.Visibility = Visibility.Visible;
+
+        var progress = new Progress<int>(pct =>
+        {
+            UpdateProgressText.Text = pct >= 100
+                ? "Installing and restarting..."
+                : $"Downloading update... {pct}%";
+        });
+
+        try
+        {
+            await UpdateService.DownloadAndInstallAsync(_pendingUpdate, progress);
+            Close();
+        }
+        catch
+        {
+            _isDownloadingUpdate = false;
+            UpdateInstallBtn.IsEnabled = true;
+            UpdateLaterBtn.IsEnabled = true;
+            UpdateCloseBtn.IsEnabled = true;
+            UpdateProgressText.Foreground = (Brush)FindResource("DangerBrush");
+            UpdateProgressText.Text = "Download failed. Try opening GitHub instead.";
+        }
+    }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -698,10 +816,31 @@ public partial class MainWindow : Window
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void GitHubLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Ignore browser launch errors
+        }
+        e.Handled = true;
+    }
+
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape)
             return;
+
+        if (UpdateOverlay.Visibility == Visibility.Visible)
+        {
+            if (!_isDownloadingUpdate)
+                UpdateOverlay.Visibility = Visibility.Collapsed;
+            e.Handled = true;
+            return;
+        }
 
         if (VoiceOverlay.Visibility == Visibility.Visible)
         {

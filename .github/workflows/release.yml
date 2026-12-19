@@ -1,4 +1,4 @@
-name: Build and Release Windows EXE
+name: Build and Release (Windows + macOS)
 
 on:
   push:
@@ -7,37 +7,122 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0)"
+        description: "Release tag (e.g. v1.3)"
         required: true
-        default: "v1.0"
+        default: "v1.3"
 
 permissions:
   contents: write
 
 jobs:
-  build-and-release:
+  build-windows:
+    if: "!contains(github.ref_name, 'macos')"
     runs-on: windows-latest
     steps:
-      - name: Checkout
+      - name: Checkout Windows (main)
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
 
-      - name: Publish single-file EXE
+      - name: Publish Windows single-file EXE
         run: >
           dotnet publish MayhemTranslatorDesktop/MayhemTranslatorDesktop.csproj
           -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -o publish
 
-      - name: Create GitHub Release
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: publish/MayhemTranslator.exe
+
+  build-macos:
+    if: "!contains(github.ref_name, 'macos')"
+    runs-on: macos-14
+    steps:
+      - name: Checkout Apple Silicon (apple-silicon)
+        uses: actions/checkout@v4
+        with:
+          ref: apple-silicon
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish Apple Silicon (osx-arm64)
+        run: >
+          dotnet publish MayhemTranslatorMac/MayhemTranslatorMac.csproj
+          -c Release -r osx-arm64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish
+
+      - name: Package MayhemTranslator.app
+        run: |
+          rm -f publish/*.pdb
+          mkdir -p "MayhemTranslator.app/Contents/MacOS"
+          cp packaging/Info.plist "MayhemTranslator.app/Contents/Info.plist"
+          cp -R publish/* "MayhemTranslator.app/Contents/MacOS/"
+          chmod +x "MayhemTranslator.app/Contents/MacOS/MayhemTranslator"
+          codesign --force --deep --sign - "MayhemTranslator.app"
+          ditto -c -k --keepParent "MayhemTranslator.app" "MayhemTranslator-macOS-arm64.zip"
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: MayhemTranslator-macOS-arm64.zip
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main for CHANGELOG.md
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          awk -v tag="$TAG" '
+            $0 ~ "^##[[:space:]]+" tag "([[:space:]]|\\(|$)" { cap=1; next }
+            cap && /^##[[:space:]]+/ { exit }
+            cap { print }
+          ' CHANGELOG.md > release_notes.txt
+          if [ ! -s release_notes.txt ]; then
+            echo "Windows (x64) and macOS (Apple Silicon) builds for $TAG." > release_notes.txt
+          fi
+          printf "\n\n**macOS first launch:** unzip, then right-click \`MayhemTranslator.app\` -> **Open** (or allow in System Settings -> Privacy & Security).\n" >> release_notes.txt
+
+      - name: Publish Latest GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
-          gh release create "$env:TAG" publish/MayhemTranslator.exe `
-            --title "Mayhem Translator $env:TAG" `
-            --notes "Standalone native Windows (C# WPF) desktop app — includes the 9-digit NATO translator, spoken callouts, Ascension Guide, and Always-on-Top pinning."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              artifacts/windows-exe/MayhemTranslator.exe \
+              artifacts/macos-arm64/MayhemTranslator-macOS-arm64.zip \
+              --clobber
+            gh release edit "$TAG" --latest --notes-file release_notes.txt
+          else
+            gh release create "$TAG" \
+              artifacts/windows-exe/MayhemTranslator.exe \
+              artifacts/macos-arm64/MayhemTranslator-macOS-arm64.zip \
+              --title "Mayhem Translator $TAG" \
+              --notes-file release_notes.txt \
+              --latest
+          fi
