@@ -3,9 +3,9 @@
         x:Class="MayhemTranslatorMac.MainWindow"
         Title="Mayhem Translator"
         Width="660"
-        Height="490"
+        Height="505"
         MinWidth="620"
-        MinHeight="460"
+        MinHeight="475"
         WindowStartupLocation="CenterScreen"
         SystemDecorations="None"
         TransparencyLevelHint="Transparent"
@@ -25,7 +25,7 @@
                     ClipToBounds="True" />
 
             <!-- Main Layout -->
-            <Grid RowDefinitions="46,*,30">
+            <Grid RowDefinitions="46,*,48">
                 <!-- Custom Launcher Title Bar -->
                 <Border Grid.Row="0"
                         Background="{StaticResource TitleBarBrush}"
@@ -310,14 +310,35 @@
                 </Grid>
 
                 <!-- Footer -->
-                <Border Grid.Row="2" Padding="16,0">
-                    <TextBlock x:Name="VersionText"
-                               Text="v1.2 · Apple Silicon · Last updated Dec 19, 2026"
-                               FontFamily="SF Mono, Menlo, Consolas, monospace"
-                               FontSize="11"
-                               Foreground="{StaticResource DimBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
+                <Border Grid.Row="2" Padding="16,4,16,8">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock Text="Your data is not collected or stored. The project is open-source on"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <Button Content="GitHub"
+                                    Click="GitHubLink_Click"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="0"
+                                    FontSize="11.5"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Cursor="Hand"
+                                    VerticalAlignment="Center" />
+                            <TextBlock Text="."
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Margin="-4,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="VersionText"
+                                   Text="v1.2 · Apple Silicon · Last updated Dec 19, 2026"
+                                   FontFamily="SF Mono, Menlo, Consolas, monospace"
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource DimBrush}"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
                 </Border>
             </Grid>
 

@@ -16,7 +16,7 @@ public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
     private const string AppVersion = "v1.2";
-    private const string LastUpdated = "Dec 19, 2026 · 12:02 AM EST";
+    private const string LastUpdated = "Dec 19, 2026 · 12:10 AM EST";
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -636,6 +636,19 @@ public partial class MainWindow : Window
     private void MinimizeBtn_Click(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void CloseBtn_Click(object? sender, RoutedEventArgs e) => Close();
+
+    private async void GitHubLink_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
+                await launcher.LaunchUriAsync(new Uri("https://github.com/Komiynthoni/mayhem-tools"));
+        }
+        catch
+        {
+            // Ignore browser launch errors
+        }
+    }
 
     private void Window_KeyDown(object? sender, KeyEventArgs e)
     {
