@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace MayhemTranslatorDesktop;
@@ -11,10 +12,21 @@ namespace MayhemTranslatorDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.0";
-    private const string LastUpdated = "Dec 18, 2026 · 9:05 PM EST";
+    private const string AppVersion = "v1.1";
+    private const string LastUpdated = "Dec 18, 2026 · 9:12 PM EST";
+    private const double SprintDurationSeconds = 60.0;
 
     private sealed record CipherEntry(char Letter, string Word, string Spoken, char Digit);
+
+    private sealed class SnowFlake
+    {
+        public required Ellipse Shape { get; init; }
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double SpeedY { get; init; }
+        public double DriftX { get; init; }
+        public double Phase { get; init; }
+    }
 
     private static readonly CipherEntry[] KeyTable =
     {
@@ -33,21 +45,34 @@ public partial class MainWindow : Window
     private static readonly Dictionary<char, char> LetterToDigit =
         KeyTable.ToDictionary(entry => entry.Letter, entry => entry.Digit);
 
+    private static readonly double[] OpacitySteps = { 1.0, 0.88, 0.74 };
+
     private readonly List<Border> _slotBorders = new();
     private readonly List<TextBlock> _slotLabels = new();
     private readonly List<Button> _keyButtons = new();
+    private readonly List<SnowFlake> _snowFlakes = new();
+    private readonly Random _rng = new();
     private readonly SpeechSynthesizer? _synth;
     private readonly DispatcherTimer _copyResetTimer;
+    private readonly DispatcherTimer _snowTimer;
+    private readonly DispatcherTimer _sprintTimer;
 
     private bool _soundEnabled = true;
     private bool _isUpdatingInput;
+    private int _opacityIndex;
     private string _currentOutput = string.Empty;
+
+    private double _sprintRemaining = SprintDurationSeconds;
+    private DateTime _sprintLastTick;
+    private bool _sprintRunning;
+    private bool _announced30;
+    private bool _announced10;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        VersionText.Text = $"{AppVersion} · Last updated {LastUpdated}";
+        VersionText.Text = $"{AppVersion} · Winter Edition · Last updated {LastUpdated}";
 
         try
         {
@@ -67,14 +92,93 @@ public partial class MainWindow : Window
             CopyBtn.Content = "Copy";
         };
 
+        _snowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _snowTimer.Tick += SnowTimer_Tick;
+
+        _sprintTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        _sprintTimer.Tick += SprintTimer_Tick;
+
         BuildSlots();
         BuildKeyGrid();
         BuildGuideMiniKey();
         SetActiveTab(showGuide: false);
         UpdateOutput();
+        UpdateTimerUI();
 
-        Loaded += (_, _) => CodeInput.Focus();
-        Closed += (_, _) => _synth?.Dispose();
+        Loaded += (_, _) =>
+        {
+            InitSnow();
+            _snowTimer.Start();
+            CodeInput.Focus();
+        };
+
+        Closed += (_, _) =>
+        {
+            _snowTimer.Stop();
+            _sprintTimer.Stop();
+            _synth?.Dispose();
+        };
+    }
+
+    private void InitSnow()
+    {
+        SnowCanvas.Children.Clear();
+        _snowFlakes.Clear();
+
+        double w = ActualWidth > 0 ? ActualWidth : Width;
+        double h = ActualHeight > 0 ? ActualHeight : Height;
+
+        for (int i = 0; i < 32; i++)
+        {
+            double size = 1.8 + _rng.NextDouble() * 2.6;
+            byte alpha = (byte)(36 + _rng.Next(64));
+            var dot = new Ellipse
+            {
+                Width = size,
+                Height = size,
+                Fill = new SolidColorBrush(Color.FromArgb(alpha, 214, 234, 252)),
+                IsHitTestVisible = false,
+            };
+
+            double x = _rng.NextDouble() * w;
+            double y = _rng.NextDouble() * h;
+            Canvas.SetLeft(dot, x);
+            Canvas.SetTop(dot, y);
+            SnowCanvas.Children.Add(dot);
+
+            _snowFlakes.Add(new SnowFlake
+            {
+                Shape = dot,
+                X = x,
+                Y = y,
+                SpeedY = 0.35 + _rng.NextDouble() * 0.7,
+                DriftX = (_rng.NextDouble() - 0.5) * 0.35,
+                Phase = _rng.NextDouble() * Math.PI * 2,
+            });
+        }
+    }
+
+    private void SnowTimer_Tick(object? sender, EventArgs e)
+    {
+        double w = SnowCanvas.ActualWidth > 0 ? SnowCanvas.ActualWidth : ActualWidth;
+        double h = SnowCanvas.ActualHeight > 0 ? SnowCanvas.ActualHeight : ActualHeight;
+
+        foreach (var flake in _snowFlakes)
+        {
+            flake.Y += flake.SpeedY;
+            flake.X += flake.DriftX + Math.Sin(flake.Y * 0.02 + flake.Phase) * 0.18;
+
+            if (flake.Y > h + 4)
+            {
+                flake.Y = -4;
+                flake.X = _rng.NextDouble() * w;
+            }
+            if (flake.X < -4) flake.X = w + 4;
+            if (flake.X > w + 4) flake.X = -4;
+
+            Canvas.SetLeft(flake.Shape, flake.X);
+            Canvas.SetTop(flake.Shape, flake.Y);
+        }
     }
 
     private void BuildSlots()
@@ -135,7 +239,7 @@ public partial class MainWindow : Window
                 Text = entry.Digit.ToString(),
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 14,
-                Foreground = (Brush)FindResource("MutedBrush"),
+                Foreground = (Brush)FindResource("AccentBrush"),
                 HorizontalAlignment = HorizontalAlignment.Right,
             });
 
@@ -183,7 +287,7 @@ public partial class MainWindow : Window
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("TextBrush"),
+                Foreground = (Brush)FindResource("AccentBrush"),
                 HorizontalAlignment = HorizontalAlignment.Right,
             });
 
@@ -241,17 +345,17 @@ public partial class MainWindow : Window
         CounterText.Text = $"{clean.Length} / {MaxLength}";
         CounterText.Foreground = (Brush)FindResource(clean.Length == MaxLength ? "OkBrush" : "MutedBrush");
 
-        var textBrush = (Brush)FindResource("TextBrush");
+        var accentBrush = (Brush)FindResource("AccentBrush");
         var dimBrush = (Brush)FindResource("DimBrush");
         var borderDark = (Brush)FindResource("BorderBrushDark");
-        var filledBorder = new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46));
+        var filledBorder = new SolidColorBrush(Color.FromRgb(0x36, 0x4D, 0x68));
 
         for (int i = 0; i < MaxLength; i++)
         {
             if (i < _currentOutput.Length)
             {
                 _slotLabels[i].Text = _currentOutput[i].ToString();
-                _slotLabels[i].Foreground = textBrush;
+                _slotLabels[i].Foreground = accentBrush;
                 _slotBorders[i].BorderBrush = filledBorder;
             }
             else
@@ -269,6 +373,93 @@ public partial class MainWindow : Window
         {
             btn.IsEnabled = !atLimit;
         }
+    }
+
+    private void SprintTimer_Tick(object? sender, EventArgs e)
+    {
+        var now = DateTime.UtcNow;
+        double delta = (now - _sprintLastTick).TotalSeconds;
+        _sprintLastTick = now;
+
+        _sprintRemaining = Math.Max(0, _sprintRemaining - delta);
+
+        if (!_announced30 && _sprintRemaining <= 30.0 && _sprintRemaining > 29.0)
+        {
+            _announced30 = true;
+            Speak("30 seconds");
+        }
+        else if (!_announced10 && _sprintRemaining <= 10.0 && _sprintRemaining > 9.0)
+        {
+            _announced10 = true;
+            Speak("10 seconds");
+        }
+
+        if (_sprintRemaining <= 0)
+        {
+            _sprintRunning = false;
+            _sprintTimer.Stop();
+            Speak("Time is up");
+        }
+
+        UpdateTimerUI();
+    }
+
+    private void UpdateTimerUI()
+    {
+        var ts = TimeSpan.FromSeconds(_sprintRemaining);
+        TimerDisplay.Text = $"{(int)ts.TotalMinutes:00}:{ts.Seconds:00}.{ts.Milliseconds / 100}";
+
+        if (_sprintRemaining <= 0)
+        {
+            TimerDisplay.Foreground = (Brush)FindResource("DangerBrush");
+            TimerStartBtn.Content = "Restart";
+        }
+        else if (_sprintRemaining <= 15.0)
+        {
+            TimerDisplay.Foreground = (Brush)FindResource("WarnBrush");
+            TimerStartBtn.Content = _sprintRunning ? "Pause" : "Resume";
+        }
+        else
+        {
+            TimerDisplay.Foreground = (Brush)FindResource(_sprintRunning ? "OkBrush" : "TextBrush");
+            TimerStartBtn.Content = _sprintRunning
+                ? "Pause"
+                : (_sprintRemaining < SprintDurationSeconds ? "Resume" : "Start 60s");
+        }
+    }
+
+    private void TimerStartBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_sprintRemaining <= 0)
+        {
+            _sprintRemaining = SprintDurationSeconds;
+            _announced30 = false;
+            _announced10 = false;
+        }
+
+        if (_sprintRunning)
+        {
+            _sprintRunning = false;
+            _sprintTimer.Stop();
+        }
+        else
+        {
+            _sprintRunning = true;
+            _sprintLastTick = DateTime.UtcNow;
+            _sprintTimer.Start();
+        }
+
+        UpdateTimerUI();
+    }
+
+    private void TimerResetBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _sprintRunning = false;
+        _sprintTimer.Stop();
+        _sprintRemaining = SprintDurationSeconds;
+        _announced30 = false;
+        _announced10 = false;
+        UpdateTimerUI();
     }
 
     private void Speak(string word)
@@ -351,13 +542,21 @@ public partial class MainWindow : Window
 
     private void SlotsGrid_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => CopyCurrentOutput();
 
+    private void OpacityBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _opacityIndex = (_opacityIndex + 1) % OpacitySteps.Length;
+        Opacity = OpacitySteps[_opacityIndex];
+        OpacityBtn.Content = $"{(int)(Opacity * 100)}%";
+        OpacityBtn.Foreground = (Brush)FindResource(_opacityIndex == 0 ? "MutedBrush" : "AccentBrush");
+    }
+
     private void PinBtn_Click(object sender, RoutedEventArgs e)
     {
         Topmost = !Topmost;
         PinBtn.Content = Topmost ? "Pin: On" : "Pin: Off";
         PinBtn.Foreground = (Brush)FindResource(Topmost ? "OkBrush" : "MutedBrush");
         PinBtn.BorderBrush = Topmost
-            ? new SolidColorBrush(Color.FromArgb(0x70, 0x4A, 0xDE, 0x80))
+            ? new SolidColorBrush(Color.FromArgb(0x70, 0x5E, 0xEA, 0xD4))
             : (Brush)FindResource("BorderBrushDark");
     }
 
