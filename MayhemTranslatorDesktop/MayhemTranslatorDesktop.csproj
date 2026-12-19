@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>MayhemTranslator</AssemblyName>
     <RootNamespace>MayhemTranslatorDesktop</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Mayhem Translator</Product>
   </PropertyGroup>
 

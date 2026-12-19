@@ -2,10 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Mayhem Translator"
-        Width="620"
-        Height="580"
-        MinWidth="540"
-        MinHeight="540"
+        Width="660"
+        Height="490"
+        MinWidth="620"
+        MinHeight="460"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -57,7 +57,12 @@
                             <Button x:Name="TabGuideBtn"
                                     Content="Ascension Guide"
                                     Style="{StaticResource NavTabButton}"
-                                    Click="TabGuideBtn_Click" />
+                                    Click="TabGuideBtn_Click"
+                                    Margin="0,0,4,0" />
+                            <Button x:Name="TabDisclaimerBtn"
+                                    Content="Disclaimer"
+                                    Style="{StaticResource NavTabButton}"
+                                    Click="TabDisclaimerBtn_Click" />
                         </StackPanel>
 
                         <!-- Desktop Controls -->
@@ -78,6 +83,12 @@
                                     Content="Sound: On"
                                     Style="{StaticResource TogglePillButton}"
                                     Click="SoundBtn_Click"
+                                    Margin="0,0,5,0" />
+                            <Button x:Name="VoiceBtn"
+                                    Content="Voice"
+                                    ToolTip="Customize TTS voice, speed, and volume"
+                                    Style="{StaticResource TogglePillButton}"
+                                    Click="VoiceBtn_Click"
                                     Margin="0,0,9,0" />
                             <Button Content="—"
                                     Style="{StaticResource WinCtrlButton}"
@@ -93,7 +104,6 @@
                 <!-- TRANSLATOR VIEW -->
                 <Grid x:Name="TranslatorView" Grid.Row="1" Margin="22,16,22,10">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -205,56 +215,7 @@
                                  Grid.Row="2"
                                  Rows="2"
                                  Columns="5"
-                                 Margin="0,0,0,12" />
-
-                    <!-- Desktop-only Feature: 60s SCP-079 Ascension Sprint Timer -->
-                    <Border Grid.Row="3"
-                            VerticalAlignment="Top"
-                            Background="{StaticResource SurfaceBrush}"
-                            BorderBrush="{StaticResource BorderBrushDark}"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="14,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="079 SPRINT TIMER"
-                                           FontFamily="Consolas"
-                                           FontSize="10.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource MutedBrush}" />
-                                <TextBlock x:Name="TimerDisplay"
-                                           Text="01:00.0"
-                                           FontFamily="Consolas"
-                                           FontSize="20"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextBrush}"
-                                           Margin="0,1,0,0" />
-                            </StackPanel>
-
-                            <Button x:Name="TimerStartBtn"
-                                    Grid.Column="1"
-                                    Content="Start 60s"
-                                    Style="{StaticResource PrimaryButton}"
-                                    Padding="14,6"
-                                    VerticalAlignment="Center"
-                                    Margin="0,0,8,0"
-                                    Click="TimerStartBtn_Click" />
-
-                            <Button x:Name="TimerResetBtn"
-                                    Grid.Column="2"
-                                    Content="Reset"
-                                    Style="{StaticResource DarkButton}"
-                                    Padding="12,6"
-                                    VerticalAlignment="Center"
-                                    Click="TimerResetBtn_Click" />
-                        </Grid>
-                    </Border>
+                                 VerticalAlignment="Top" />
                 </Grid>
 
                 <!-- ASCENSION GUIDE VIEW -->
@@ -385,15 +346,151 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <!-- DISCLAIMER VIEW -->
+                <Grid x:Name="DisclaimerView"
+                      Grid.Row="1"
+                      Visibility="Collapsed"
+                      Margin="22,22,22,14">
+                    <Border VerticalAlignment="Top"
+                            Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="{StaticResource BorderBrushDark}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="18,16">
+                        <StackPanel>
+                            <TextBlock Text="Disclaimer"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,10" />
+                            <TextBlock Foreground="#D6E4F2"
+                                       FontSize="13.5"
+                                       LineHeight="22"
+                                       TextWrapping="Wrap">
+                                This program was written entirely by AI and I do not take any creative credit over it. I purely had the idea of creating it. If you have any suggestions, you can either make a fork of it or message me on <Run Foreground="#A855F7" FontWeight="SemiBold">Discord</Run> <Run FontFamily="Consolas" Foreground="#F0F6FC">@1nter</Run>.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
                 <!-- Footer -->
                 <Border Grid.Row="2" Padding="16,0">
                     <TextBlock x:Name="VersionText"
-                               Text="v1.1 · Last updated Dec 18, 2026"
+                               Text="v1.2 · Last updated Dec 18, 2026"
                                FontFamily="Consolas"
                                FontSize="11"
                                Foreground="{StaticResource DimBrush}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+
+            <!-- Desktop-only TTS Voice Settings Overlay -->
+            <Grid x:Name="VoiceOverlay"
+                  Visibility="Collapsed"
+                  Background="#B0070B12"
+                  MouseLeftButtonDown="VoiceOverlay_MouseLeftButtonDown">
+                <Border Width="380"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Background="#151D29"
+                        BorderBrush="{StaticResource BorderFocusBrush}"
+                        BorderThickness="1"
+                        CornerRadius="11"
+                        Padding="18,16"
+                        MouseLeftButtonDown="VoiceCard_MouseLeftButtonDown">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <TextBlock Text="Voice Settings"
+                                       Foreground="{StaticResource TextBrush}"
+                                       FontSize="15.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button Content="✕"
+                                    Style="{StaticResource WinCtrlButton}"
+                                    HorizontalAlignment="Right"
+                                    Click="VoiceCloseBtn_Click" />
+                        </Grid>
+
+                        <!-- Voice Picker -->
+                        <TextBlock Text="VOICE"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Margin="0,0,0,5" />
+                        <ComboBox x:Name="VoiceCombo"
+                                  Style="{StaticResource DarkComboBox}"
+                                  SelectionChanged="VoiceCombo_SelectionChanged"
+                                  Margin="0,0,0,14" />
+
+                        <!-- Speed Slider -->
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="SPEED"
+                                       FontFamily="Consolas"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock x:Name="RateValueText"
+                                       Text="+2"
+                                       FontFamily="Consolas"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="RateSlider"
+                                Style="{StaticResource DarkSlider}"
+                                Minimum="-5"
+                                Maximum="6"
+                                Value="2"
+                                IsSnapToTickEnabled="True"
+                                TickFrequency="1"
+                                ValueChanged="RateSlider_ValueChanged"
+                                Margin="0,0,0,14" />
+
+                        <!-- Volume Slider -->
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="VOLUME"
+                                       FontFamily="Consolas"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock x:Name="VolumeValueText"
+                                       Text="100%"
+                                       FontFamily="Consolas"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="VolumeSlider"
+                                Style="{StaticResource DarkSlider}"
+                                Minimum="0"
+                                Maximum="100"
+                                Value="100"
+                                IsSnapToTickEnabled="True"
+                                TickFrequency="5"
+                                ValueChanged="VolumeSlider_ValueChanged"
+                                Margin="0,0,0,16" />
+
+                        <!-- Action Row -->
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <Button Content="Test Voice"
+                                        Style="{StaticResource DarkButton}"
+                                        Click="TestVoiceBtn_Click"
+                                        Margin="0,0,6,0" />
+                                <Button Content="Reset"
+                                        Style="{StaticResource DarkButton}"
+                                        Click="ResetVoiceBtn_Click" />
+                            </StackPanel>
+
+                            <Button Content="Done"
+                                    Style="{StaticResource PrimaryButton}"
+                                    HorizontalAlignment="Right"
+                                    Padding="16,6"
+                                    Click="VoiceCloseBtn_Click" />
+                        </Grid>
+                    </StackPanel>
                 </Border>
             </Grid>
         </Grid>

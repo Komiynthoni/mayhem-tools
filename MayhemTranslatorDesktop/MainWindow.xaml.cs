@@ -1,5 +1,7 @@
-﻿using System.Speech.Synthesis;
+﻿using System.IO;
+using System.Speech.Synthesis;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,11 +14,32 @@ namespace MayhemTranslatorDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.1";
-    private const string LastUpdated = "Dec 18, 2026 · 9:12 PM EST";
-    private const double SprintDurationSeconds = 60.0;
+    private const string AppVersion = "v1.2";
+    private const string LastUpdated = "Dec 18, 2026 · 11:33 PM EST";
+    private const int DefaultRate = 2;
+    private const int DefaultVolume = 100;
+
+    private static readonly string SettingsPath = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "MayhemTranslator",
+        "settings.json");
+
+    private enum ActiveTab
+    {
+        Translator,
+        Guide,
+        Disclaimer,
+    }
 
     private sealed record CipherEntry(char Letter, string Word, string Spoken, char Digit);
+
+    private sealed class VoiceSettings
+    {
+        public string? VoiceName { get; set; }
+        public int Rate { get; set; } = DefaultRate;
+        public int Volume { get; set; } = DefaultVolume;
+        public bool SoundEnabled { get; set; } = true;
+    }
 
     private sealed class SnowFlake
     {
@@ -51,38 +74,40 @@ public partial class MainWindow : Window
     private readonly List<TextBlock> _slotLabels = new();
     private readonly List<Button> _keyButtons = new();
     private readonly List<SnowFlake> _snowFlakes = new();
+    private readonly List<string> _installedVoices = new();
     private readonly Random _rng = new();
     private readonly SpeechSynthesizer? _synth;
     private readonly DispatcherTimer _copyResetTimer;
     private readonly DispatcherTimer _snowTimer;
-    private readonly DispatcherTimer _sprintTimer;
+    private readonly VoiceSettings _settings;
 
-    private bool _soundEnabled = true;
+    private bool _isInitialized;
     private bool _isUpdatingInput;
+    private bool _isSyncingVoiceUi;
     private int _opacityIndex;
     private string _currentOutput = string.Empty;
-
-    private double _sprintRemaining = SprintDurationSeconds;
-    private DateTime _sprintLastTick;
-    private bool _sprintRunning;
-    private bool _announced30;
-    private bool _announced10;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        VersionText.Text = $"{AppVersion} · Winter Edition · Last updated {LastUpdated}";
+        VersionText.Text = $"{AppVersion} · Last updated {LastUpdated}";
+        _settings = LoadSettings();
 
         try
         {
-            _synth = new SpeechSynthesizer { Rate = 2 };
+            _synth = new SpeechSynthesizer();
             _synth.SetOutputToDefaultAudioDevice();
+            foreach (var voice in _synth.GetInstalledVoices().Where(v => v.Enabled))
+            {
+                _installedVoices.Add(voice.VoiceInfo.Name);
+            }
         }
         catch
         {
             _synth = null;
             SoundBtn.Visibility = Visibility.Collapsed;
+            VoiceBtn.Visibility = Visibility.Collapsed;
         }
 
         _copyResetTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
@@ -95,15 +120,15 @@ public partial class MainWindow : Window
         _snowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _snowTimer.Tick += SnowTimer_Tick;
 
-        _sprintTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-        _sprintTimer.Tick += SprintTimer_Tick;
-
+        InitVoiceUi();
+        ApplyVoiceSettings();
         BuildSlots();
         BuildKeyGrid();
         BuildGuideMiniKey();
-        SetActiveTab(showGuide: false);
+        SetActiveTab(ActiveTab.Translator);
         UpdateOutput();
-        UpdateTimerUI();
+
+        _isInitialized = true;
 
         Loaded += (_, _) =>
         {
@@ -115,10 +140,112 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _snowTimer.Stop();
-            _sprintTimer.Stop();
             _synth?.Dispose();
         };
     }
+
+    private static VoiceSettings LoadSettings()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+            {
+                string json = File.ReadAllText(SettingsPath);
+                var loaded = JsonSerializer.Deserialize<VoiceSettings>(json);
+                if (loaded is not null)
+                {
+                    loaded.Rate = Math.Clamp(loaded.Rate, -5, 6);
+                    loaded.Volume = Math.Clamp(loaded.Volume, 0, 100);
+                    return loaded;
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to defaults
+        }
+        return new VoiceSettings();
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            string? dir = System.IO.Path.GetDirectoryName(SettingsPath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            string json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(SettingsPath, json);
+        }
+        catch
+        {
+            // Ignore settings write errors
+        }
+    }
+
+    private void InitVoiceUi()
+    {
+        _isSyncingVoiceUi = true;
+        try
+        {
+            VoiceCombo.ItemsSource = _installedVoices;
+            if (_installedVoices.Count > 0)
+            {
+                if (!string.IsNullOrEmpty(_settings.VoiceName) && _installedVoices.Contains(_settings.VoiceName))
+                {
+                    VoiceCombo.SelectedItem = _settings.VoiceName;
+                }
+                else
+                {
+                    string? current = _synth?.Voice?.Name;
+                    VoiceCombo.SelectedItem = (current is not null && _installedVoices.Contains(current))
+                        ? current
+                        : _installedVoices[0];
+                    _settings.VoiceName = VoiceCombo.SelectedItem as string;
+                }
+            }
+
+            RateSlider.Value = _settings.Rate;
+            RateValueText.Text = FormatRate(_settings.Rate);
+
+            VolumeSlider.Value = _settings.Volume;
+            VolumeValueText.Text = $"{_settings.Volume}%";
+
+            UpdateSoundButtonUi();
+        }
+        finally
+        {
+            _isSyncingVoiceUi = false;
+        }
+    }
+
+    private void ApplyVoiceSettings()
+    {
+        if (_synth is null)
+            return;
+
+        try
+        {
+            if (!string.IsNullOrEmpty(_settings.VoiceName) && _installedVoices.Contains(_settings.VoiceName))
+            {
+                _synth.SelectVoice(_settings.VoiceName);
+            }
+            _synth.Rate = _settings.Rate;
+            _synth.Volume = _settings.Volume;
+        }
+        catch
+        {
+            // Ignore unsupported voice errors
+        }
+    }
+
+    private void UpdateSoundButtonUi()
+    {
+        SoundBtn.Content = _settings.SoundEnabled ? "Sound: On" : "Sound: Off";
+        SoundBtn.Foreground = (Brush)FindResource(_settings.SoundEnabled ? "MutedBrush" : "DimBrush");
+    }
+
+    private static string FormatRate(int rate) => rate > 0 ? $"+{rate}" : rate.ToString();
 
     private void InitSnow()
     {
@@ -375,96 +502,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SprintTimer_Tick(object? sender, EventArgs e)
+    private void Speak(string word, bool force = false)
     {
-        var now = DateTime.UtcNow;
-        double delta = (now - _sprintLastTick).TotalSeconds;
-        _sprintLastTick = now;
-
-        _sprintRemaining = Math.Max(0, _sprintRemaining - delta);
-
-        if (!_announced30 && _sprintRemaining <= 30.0 && _sprintRemaining > 29.0)
-        {
-            _announced30 = true;
-            Speak("30 seconds");
-        }
-        else if (!_announced10 && _sprintRemaining <= 10.0 && _sprintRemaining > 9.0)
-        {
-            _announced10 = true;
-            Speak("10 seconds");
-        }
-
-        if (_sprintRemaining <= 0)
-        {
-            _sprintRunning = false;
-            _sprintTimer.Stop();
-            Speak("Time is up");
-        }
-
-        UpdateTimerUI();
-    }
-
-    private void UpdateTimerUI()
-    {
-        var ts = TimeSpan.FromSeconds(_sprintRemaining);
-        TimerDisplay.Text = $"{(int)ts.TotalMinutes:00}:{ts.Seconds:00}.{ts.Milliseconds / 100}";
-
-        if (_sprintRemaining <= 0)
-        {
-            TimerDisplay.Foreground = (Brush)FindResource("DangerBrush");
-            TimerStartBtn.Content = "Restart";
-        }
-        else if (_sprintRemaining <= 15.0)
-        {
-            TimerDisplay.Foreground = (Brush)FindResource("WarnBrush");
-            TimerStartBtn.Content = _sprintRunning ? "Pause" : "Resume";
-        }
-        else
-        {
-            TimerDisplay.Foreground = (Brush)FindResource(_sprintRunning ? "OkBrush" : "TextBrush");
-            TimerStartBtn.Content = _sprintRunning
-                ? "Pause"
-                : (_sprintRemaining < SprintDurationSeconds ? "Resume" : "Start 60s");
-        }
-    }
-
-    private void TimerStartBtn_Click(object sender, RoutedEventArgs e)
-    {
-        if (_sprintRemaining <= 0)
-        {
-            _sprintRemaining = SprintDurationSeconds;
-            _announced30 = false;
-            _announced10 = false;
-        }
-
-        if (_sprintRunning)
-        {
-            _sprintRunning = false;
-            _sprintTimer.Stop();
-        }
-        else
-        {
-            _sprintRunning = true;
-            _sprintLastTick = DateTime.UtcNow;
-            _sprintTimer.Start();
-        }
-
-        UpdateTimerUI();
-    }
-
-    private void TimerResetBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _sprintRunning = false;
-        _sprintTimer.Stop();
-        _sprintRemaining = SprintDurationSeconds;
-        _announced30 = false;
-        _announced10 = false;
-        UpdateTimerUI();
-    }
-
-    private void Speak(string word)
-    {
-        if (!_soundEnabled || _synth is null)
+        if ((!_settings.SoundEnabled && !force) || _synth is null)
             return;
 
         try
@@ -489,25 +529,38 @@ public partial class MainWindow : Window
         _copyResetTimer.Start();
     }
 
-    private void SetActiveTab(bool showGuide)
+    private void SetActiveTab(ActiveTab tab)
     {
-        TranslatorView.Visibility = showGuide ? Visibility.Collapsed : Visibility.Visible;
-        GuideView.Visibility = showGuide ? Visibility.Visible : Visibility.Collapsed;
+        TranslatorView.Visibility = tab == ActiveTab.Translator ? Visibility.Visible : Visibility.Collapsed;
+        GuideView.Visibility = tab == ActiveTab.Guide ? Visibility.Visible : Visibility.Collapsed;
+        DisclaimerView.Visibility = tab == ActiveTab.Disclaimer ? Visibility.Visible : Visibility.Collapsed;
 
         var surface = (Brush)FindResource("SurfaceBrush");
         var border = (Brush)FindResource("BorderBrushDark");
         var text = (Brush)FindResource("TextBrush");
         var muted = (Brush)FindResource("MutedBrush");
 
-        TabTranslatorBtn.Background = showGuide ? Brushes.Transparent : surface;
-        TabTranslatorBtn.BorderBrush = showGuide ? Brushes.Transparent : border;
-        TabTranslatorBtn.Foreground = showGuide ? muted : text;
+        void StyleTab(Button btn, bool active)
+        {
+            btn.Background = active ? surface : Brushes.Transparent;
+            btn.BorderBrush = active ? border : Brushes.Transparent;
+            btn.Foreground = active ? text : muted;
+        }
 
-        TabGuideBtn.Background = showGuide ? surface : Brushes.Transparent;
-        TabGuideBtn.BorderBrush = showGuide ? border : Brushes.Transparent;
-        TabGuideBtn.Foreground = showGuide ? text : muted;
+        StyleTab(TabTranslatorBtn, tab == ActiveTab.Translator);
+        StyleTab(TabGuideBtn, tab == ActiveTab.Guide);
+        StyleTab(TabDisclaimerBtn, tab == ActiveTab.Disclaimer);
 
-        if (!showGuide)
+        if (tab == ActiveTab.Translator)
+            CodeInput.Focus();
+    }
+
+    private void SetVoiceOverlayVisible(bool visible)
+    {
+        VoiceOverlay.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        VoiceBtn.Foreground = (Brush)FindResource(visible ? "AccentBrush" : "MutedBrush");
+        VoiceBtn.BorderBrush = (Brush)FindResource(visible ? "BorderFocusBrush" : "BorderBrushDark");
+        if (!visible && TranslatorView.Visibility == Visibility.Visible)
             CodeInput.Focus();
     }
 
@@ -562,16 +615,78 @@ public partial class MainWindow : Window
 
     private void SoundBtn_Click(object sender, RoutedEventArgs e)
     {
-        _soundEnabled = !_soundEnabled;
-        if (!_soundEnabled)
+        _settings.SoundEnabled = !_settings.SoundEnabled;
+        if (!_settings.SoundEnabled)
             _synth?.SpeakAsyncCancelAll();
-        SoundBtn.Content = _soundEnabled ? "Sound: On" : "Sound: Off";
-        SoundBtn.Foreground = (Brush)FindResource(_soundEnabled ? "MutedBrush" : "DimBrush");
+        UpdateSoundButtonUi();
+        SaveSettings();
     }
 
-    private void TabTranslatorBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(showGuide: false);
+    private void VoiceBtn_Click(object sender, RoutedEventArgs e)
+    {
+        SetVoiceOverlayVisible(VoiceOverlay.Visibility != Visibility.Visible);
+    }
 
-    private void TabGuideBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(showGuide: true);
+    private void VoiceCloseBtn_Click(object sender, RoutedEventArgs e) => SetVoiceOverlayVisible(false);
+
+    private void VoiceOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => SetVoiceOverlayVisible(false);
+
+    private void VoiceCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    private void VoiceCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized || _isSyncingVoiceUi)
+            return;
+        if (VoiceCombo.SelectedItem is string voiceName)
+        {
+            _settings.VoiceName = voiceName;
+            ApplyVoiceSettings();
+            SaveSettings();
+        }
+    }
+
+    private void RateSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized || _isSyncingVoiceUi)
+            return;
+        int rate = (int)Math.Round(e.NewValue);
+        _settings.Rate = rate;
+        RateValueText.Text = FormatRate(rate);
+        ApplyVoiceSettings();
+        SaveSettings();
+    }
+
+    private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized || _isSyncingVoiceUi)
+            return;
+        int volume = (int)Math.Round(e.NewValue);
+        _settings.Volume = volume;
+        VolumeValueText.Text = $"{volume}%";
+        ApplyVoiceSettings();
+        SaveSettings();
+    }
+
+    private void TestVoiceBtn_Click(object sender, RoutedEventArgs e)
+    {
+        Speak("Alpha, Imminent, Juliet", force: true);
+    }
+
+    private void ResetVoiceBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.VoiceName = _installedVoices.FirstOrDefault();
+        _settings.Rate = DefaultRate;
+        _settings.Volume = DefaultVolume;
+        InitVoiceUi();
+        ApplyVoiceSettings();
+        SaveSettings();
+    }
+
+    private void TabTranslatorBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Translator);
+
+    private void TabGuideBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Guide);
+
+    private void TabDisclaimerBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Disclaimer);
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -585,7 +700,17 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && TranslatorView.Visibility == Visibility.Visible)
+        if (e.Key != Key.Escape)
+            return;
+
+        if (VoiceOverlay.Visibility == Visibility.Visible)
+        {
+            SetVoiceOverlayVisible(false);
+            e.Handled = true;
+            return;
+        }
+
+        if (TranslatorView.Visibility == Visibility.Visible)
         {
             CodeInput.Text = string.Empty;
             _synth?.SpeakAsyncCancelAll();
