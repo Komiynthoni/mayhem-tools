@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.2-macos)"
+        description: "Release tag (e.g. v1.3-macos)"
         required: true
-        default: "v1.2-macos"
+        default: "v1.3-macos"
 
 permissions:
   contents: write
@@ -43,6 +43,20 @@ jobs:
           codesign --force --deep --sign - "MayhemTranslator.app"
           ditto -c -k --keepParent "MayhemTranslator.app" "MayhemTranslator-macOS-arm64.zip"
 
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          awk -v tag="$TAG" '
+            $0 ~ "^##[[:space:]]+" tag "([[:space:]]|\\(|$)" { cap=1; next }
+            cap && /^##[[:space:]]+/ { exit }
+            cap { print }
+          ' CHANGELOG.md > release_notes.txt
+          if [ ! -s release_notes.txt ]; then
+            echo "Apple Silicon macOS build for $TAG." > release_notes.txt
+          fi
+          printf "\n\nFirst launch: unzip, then right-click MayhemTranslator.app and select Open.\n" >> release_notes.txt
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,4 +64,4 @@ jobs:
         run: |
           gh release create "$TAG" MayhemTranslator-macOS-arm64.zip \
             --title "Mayhem Translator $TAG (Apple Silicon)" \
-            --notes "Native Apple Silicon (arm64) macOS app built with C# Avalonia. First launch: unzip, then right-click MayhemTranslator.app and select Open."
+            --notes-file release_notes.txt

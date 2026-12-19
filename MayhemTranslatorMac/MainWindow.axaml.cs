@@ -15,8 +15,9 @@ namespace MayhemTranslatorMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.2";
-    private const string LastUpdated = "Dec 19, 2026 · 12:10 AM EST";
+    private const string AppVersion = "v1.3";
+    private const string LastUpdated = "Dec 19, 2026 · 12:13 AM EST";
+    private static readonly Version CurrentVersion = new(1, 3);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     {
         Translator,
         Guide,
+        Changelog,
         Disclaimer,
     }
 
@@ -79,6 +81,7 @@ public partial class MainWindow : Window
     private static readonly IBrush DimColor = SolidColorBrush.Parse("#53677E");
     private static readonly IBrush AccentColor = SolidColorBrush.Parse("#BAE6FD");
     private static readonly IBrush OkColor = SolidColorBrush.Parse("#5EEAD4");
+    private static readonly IBrush DangerColor = SolidColorBrush.Parse("#F87171");
     private static readonly IBrush OkBorderColor = new SolidColorBrush(Color.FromArgb(0x70, 0x5E, 0xEA, 0xD4));
     private static readonly FontFamily MonoFont = new("SF Mono, Menlo, Consolas, monospace");
 
@@ -96,8 +99,10 @@ public partial class MainWindow : Window
     private bool _isInitialized;
     private bool _isUpdatingInput;
     private bool _isSyncingVoiceUi;
+    private bool _isDownloadingUpdate;
     private int _opacityIndex;
     private string _currentOutput = string.Empty;
+    private UpdateInfo? _pendingUpdate;
 
     public MainWindow()
     {
@@ -126,11 +131,12 @@ public partial class MainWindow : Window
 
         _isInitialized = true;
 
-        Opened += (_, _) =>
+        Opened += async (_, _) =>
         {
             InitSnow();
             _snowTimer.Start();
             CodeInput.Focus();
+            await CheckForUpdatesAsync(silentIfUpToDate: true);
         };
 
         Closed += (_, _) =>
@@ -486,6 +492,7 @@ public partial class MainWindow : Window
     {
         TranslatorView.IsVisible = tab == ActiveTab.Translator;
         GuideView.IsVisible = tab == ActiveTab.Guide;
+        ChangelogView.IsVisible = tab == ActiveTab.Changelog;
         DisclaimerView.IsVisible = tab == ActiveTab.Disclaimer;
 
         void StyleTab(Button btn, bool active)
@@ -497,10 +504,51 @@ public partial class MainWindow : Window
 
         StyleTab(TabTranslatorBtn, tab == ActiveTab.Translator);
         StyleTab(TabGuideBtn, tab == ActiveTab.Guide);
+        StyleTab(TabChangelogBtn, tab == ActiveTab.Changelog);
         StyleTab(TabDisclaimerBtn, tab == ActiveTab.Disclaimer);
 
         if (tab == ActiveTab.Translator)
             CodeInput.Focus();
+    }
+
+    private async Task CheckForUpdatesAsync(bool silentIfUpToDate)
+    {
+        CheckUpdatesBtn.IsEnabled = false;
+        if (!silentIfUpToDate)
+        {
+            UpdateStatusText.Text = "Checking...";
+            UpdateStatusText.Foreground = MutedColor;
+        }
+
+        var update = await UpdateService.CheckForUpdateAsync(CurrentVersion);
+        CheckUpdatesBtn.IsEnabled = true;
+
+        if (update is not null)
+        {
+            _pendingUpdate = update;
+            UpdateStatusText.Text = $"{update.TagName} available";
+            UpdateStatusText.Foreground = OkColor;
+            ShowUpdatePrompt(update);
+        }
+        else if (!silentIfUpToDate)
+        {
+            UpdateStatusText.Text = "Up to date";
+            UpdateStatusText.Foreground = MutedColor;
+        }
+    }
+
+    private void ShowUpdatePrompt(UpdateInfo update)
+    {
+        UpdateVersionLine.Text = $"{AppVersion} → {update.TagName}";
+        UpdateNotesText.Text = string.IsNullOrWhiteSpace(update.Notes)
+            ? "A new version is ready to install."
+            : update.Notes;
+        UpdateProgressText.IsVisible = false;
+        UpdateProgressText.Text = string.Empty;
+        UpdateInstallBtn.IsEnabled = true;
+        UpdateLaterBtn.IsEnabled = true;
+        UpdateCloseBtn.IsEnabled = true;
+        UpdateOverlay.IsVisible = true;
     }
 
     private void SetVoiceOverlayVisible(bool visible)
@@ -625,7 +673,77 @@ public partial class MainWindow : Window
 
     private void TabGuideBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Guide);
 
+    private void TabChangelogBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Changelog);
+
     private void TabDisclaimerBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Disclaimer);
+
+    private async void CheckUpdatesBtn_Click(object? sender, RoutedEventArgs e) =>
+        await CheckForUpdatesAsync(silentIfUpToDate: false);
+
+    private void UpdateLaterBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_isDownloadingUpdate)
+            return;
+        UpdateOverlay.IsVisible = false;
+    }
+
+    private void UpdateOverlay_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!_isDownloadingUpdate)
+            UpdateOverlay.IsVisible = false;
+    }
+
+    private void UpdateCard_PointerPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
+
+    private async void UpdateOpenGithubBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        string url = _pendingUpdate?.ReleaseUrl ?? "https://github.com/Komiynthoni/mayhem-tools/releases";
+        try
+        {
+            if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
+                await launcher.LaunchUriAsync(new Uri(url));
+        }
+        catch
+        {
+            // Ignore browser errors
+        }
+    }
+
+    private async void UpdateInstallBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is null || _isDownloadingUpdate)
+            return;
+
+        _isDownloadingUpdate = true;
+        UpdateInstallBtn.IsEnabled = false;
+        UpdateLaterBtn.IsEnabled = false;
+        UpdateCloseBtn.IsEnabled = false;
+        UpdateProgressText.Foreground = OkColor;
+        UpdateProgressText.Text = "Downloading update... 0%";
+        UpdateProgressText.IsVisible = true;
+
+        var progress = new Progress<int>(pct =>
+        {
+            UpdateProgressText.Text = pct >= 100
+                ? "Installing and restarting..."
+                : $"Downloading update... {pct}%";
+        });
+
+        try
+        {
+            await UpdateService.DownloadAndInstallAsync(_pendingUpdate, progress);
+            Close();
+        }
+        catch
+        {
+            _isDownloadingUpdate = false;
+            UpdateInstallBtn.IsEnabled = true;
+            UpdateLaterBtn.IsEnabled = true;
+            UpdateCloseBtn.IsEnabled = true;
+            UpdateProgressText.Foreground = DangerColor;
+            UpdateProgressText.Text = "Download failed. Try opening GitHub instead.";
+        }
+    }
 
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -654,6 +772,14 @@ public partial class MainWindow : Window
     {
         if (e.Key != Key.Escape)
             return;
+
+        if (UpdateOverlay.IsVisible)
+        {
+            if (!_isDownloadingUpdate)
+                UpdateOverlay.IsVisible = false;
+            e.Handled = true;
+            return;
+        }
 
         if (VoiceOverlay.IsVisible)
         {
