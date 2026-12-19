@@ -1,3 +1,7 @@
+## v1.4 (Dec 19, 2026)
+- Merged Windows and macOS (Apple Silicon) projects into main
+- Unified releases so every version ships both Windows and macOS together
+
 ## v1.3 (Dec 19, 2026)
 - Added automatic update check + install prompt
 - Added Changelog tab

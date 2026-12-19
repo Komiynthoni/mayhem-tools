@@ -320,6 +320,17 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
                             <StackPanel Spacing="3">
                                 <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.4" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 19, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Merged Windows and macOS (Apple Silicon) projects into main</TextBlock>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Unified releases so every version ships both Windows and macOS together</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
                                     <TextBlock Text="v1.3-macos" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 19, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -393,7 +404,7 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.3 · Apple Silicon · Last updated Dec 19, 2026"
+                                   Text="v1.4 · Apple Silicon · Last updated Dec 19, 2026"
                                    FontFamily="SF Mono, Menlo, Consolas, monospace"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"
