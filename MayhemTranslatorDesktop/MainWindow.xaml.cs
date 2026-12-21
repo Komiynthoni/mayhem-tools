@@ -17,9 +17,9 @@ namespace MayhemTranslatorDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.5";
-    private const string LastUpdated = "Dec 20, 2026 · 7:30 PM EST";
-    private static readonly Version CurrentVersion = new(1, 5);
+    private const string AppVersion = "v1.6";
+    private const string LastUpdated = "Dec 21, 2026 · 12:46 AM EST";
+    private static readonly Version CurrentVersion = new(1, 6);
     private const int DefaultRate = 2;
     private const int DefaultVolume = 100;
 
@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         public double Y { get; set; }
         public double SpeedY { get; init; }
         public double DriftX { get; init; }
+        public double Depth { get; init; }
         public double Phase { get; init; }
         public double BaseOpacity { get; init; }
     }
@@ -100,6 +101,8 @@ public partial class MainWindow : Window
     private double _savedHeight = 545;
     private int _opacityIndex;
     private double _snowTick;
+    private double _windTarget;
+    private double _windCurrent;
     private string _currentOutput = string.Empty;
     private string _prevClean = string.Empty;
     private UpdateInfo? _pendingUpdate;
@@ -276,16 +279,17 @@ public partial class MainWindow : Window
     private void InitSnow()
     {
         SnowCanvas.Children.Clear();
+        SnowForegroundCanvas.Children.Clear();
         _snowFlakes.Clear();
 
         double w = ActualWidth > 0 ? ActualWidth : Width;
         double h = ActualHeight > 0 ? ActualHeight : Height;
 
-        var layers = new (int Count, double MinSize, double MaxSize, double MinSpeed, double MaxSpeed, double MinAlpha, double MaxAlpha)[]
+        var layers = new (Canvas Target, int Count, double MinSize, double MaxSize, double MinSpeed, double MaxSpeed, double MinAlpha, double MaxAlpha, double Depth)[]
         {
-            (18, 1.3, 2.0, 0.22, 0.42, 0.12, 0.22),
-            (14, 2.1, 3.1, 0.45, 0.78, 0.20, 0.34),
-            (8,  3.2, 4.4, 0.80, 1.15, 0.25, 0.40),
+            (SnowCanvas,           24, 1.8, 2.8, 0.30, 0.55, 0.32, 0.52, 0.45),
+            (SnowCanvas,           20, 2.8, 4.0, 0.60, 0.95, 0.45, 0.68, 1.00),
+            (SnowForegroundCanvas, 14, 3.8, 5.4, 1.00, 1.45, 0.30, 0.52, 1.85),
         };
 
         foreach (var layer in layers)
@@ -298,7 +302,7 @@ public partial class MainWindow : Window
                 {
                     Width = size,
                     Height = size,
-                    Fill = new SolidColorBrush(Color.FromRgb(214, 234, 252)),
+                    Fill = new SolidColorBrush(Color.FromRgb(224, 242, 254)),
                     Opacity = baseAlpha,
                     IsHitTestVisible = false,
                 };
@@ -307,7 +311,7 @@ public partial class MainWindow : Window
                 double y = _rng.NextDouble() * h;
                 Canvas.SetLeft(dot, x);
                 Canvas.SetTop(dot, y);
-                SnowCanvas.Children.Add(dot);
+                layer.Target.Children.Add(dot);
 
                 _snowFlakes.Add(new SnowFlake
                 {
@@ -315,7 +319,8 @@ public partial class MainWindow : Window
                     X = x,
                     Y = y,
                     SpeedY = layer.MinSpeed + _rng.NextDouble() * (layer.MaxSpeed - layer.MinSpeed),
-                    DriftX = (_rng.NextDouble() - 0.5) * 0.32,
+                    DriftX = (_rng.NextDouble() - 0.5) * 0.4,
+                    Depth = layer.Depth,
                     Phase = _rng.NextDouble() * Math.PI * 2,
                     BaseOpacity = baseAlpha,
                 });
@@ -325,7 +330,9 @@ public partial class MainWindow : Window
 
     private void UpdateSnowVisibility()
     {
-        SnowCanvas.Visibility = _settings.SnowEnabled ? Visibility.Visible : Visibility.Collapsed;
+        var vis = _settings.SnowEnabled ? Visibility.Visible : Visibility.Collapsed;
+        SnowCanvas.Visibility = vis;
+        SnowForegroundCanvas.Visibility = vis;
         if (_settings.SnowEnabled)
             _snowTimer.Start();
         else
@@ -335,26 +342,35 @@ public partial class MainWindow : Window
     private void SnowTimer_Tick(object? sender, EventArgs e)
     {
         _snowTick += 0.033;
+        _windCurrent += (_windTarget - _windCurrent) * 0.06;
+
         double w = SnowCanvas.ActualWidth > 0 ? SnowCanvas.ActualWidth : ActualWidth;
         double h = SnowCanvas.ActualHeight > 0 ? SnowCanvas.ActualHeight : ActualHeight;
 
         foreach (var flake in _snowFlakes)
         {
             flake.Y += flake.SpeedY;
-            flake.X += flake.DriftX + Math.Sin(_snowTick * 1.3 + flake.Phase) * 0.22;
+            flake.X += flake.DriftX + (_windCurrent * flake.Depth) + Math.Sin(_snowTick * 1.4 + flake.Phase) * (0.25 * flake.Depth);
 
-            if (flake.Y > h + 6)
+            if (flake.Y > h + 8)
             {
-                flake.Y = -6;
+                flake.Y = -8;
                 flake.X = _rng.NextDouble() * w;
             }
-            if (flake.X < -6) flake.X = w + 6;
-            if (flake.X > w + 6) flake.X = -6;
+            if (flake.X < -8) flake.X = w + 8;
+            if (flake.X > w + 8) flake.X = -8;
 
-            flake.Shape.Opacity = flake.BaseOpacity * (0.82 + 0.18 * Math.Sin(_snowTick * 2.1 + flake.Phase));
+            flake.Shape.Opacity = flake.BaseOpacity * (0.8 + 0.2 * Math.Sin(_snowTick * 2.2 + flake.Phase));
             Canvas.SetLeft(flake.Shape, flake.X);
             Canvas.SetTop(flake.Shape, flake.Y);
         }
+    }
+
+    private void Window_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        double w = ActualWidth > 0 ? ActualWidth : Width;
+        var pos = e.GetPosition(this);
+        _windTarget = ((pos.X / Math.Max(w, 1)) - 0.5) * 2.2;
     }
 
     private void BuildSlots()

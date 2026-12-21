@@ -11,6 +11,7 @@
         TransparencyLevelHint="Transparent"
         Background="Transparent"
         CanResize="True"
+        PointerMoved="Window_PointerMoved"
         KeyDown="Window_KeyDown">
 
     <Border Background="{StaticResource WindowBgBrush}"
@@ -401,6 +402,16 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
                             <StackPanel Spacing="3">
                                 <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.6" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 21, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" TextWrapping="Wrap">• Fixed parallax snow visibility with frosted cards, foreground flakes, and mouse wind response</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
                                     <TextBlock Text="v1.5" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 20, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -508,7 +519,7 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.5 · Apple Silicon · Last updated Dec 20, 2026"
+                                   Text="v1.6 · Apple Silicon · Last updated Dec 21, 2026"
                                    FontFamily="SF Mono, Menlo, Consolas, monospace"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"
@@ -516,6 +527,11 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Foreground Parallax Snow Layer (non-interactive) -->
+            <Canvas x:Name="SnowForegroundCanvas"
+                    IsHitTestVisible="False"
+                    ClipToBounds="True" />
 
             <!-- Frosted Toast Notification -->
             <Border x:Name="ToastBorder"

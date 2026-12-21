@@ -1,3 +1,6 @@
+## v1.6 (Dec 21, 2026)
+- Fixed parallax snow visibility with frosted cards, foreground flakes, and mouse wind response
+
 ## v1.5 (Dec 20, 2026)
 - Added slot pop-in, 9/9 completion ripple, smooth tab/modal fades, and 3-layer snow
 - Added live phonetic word readout, Speak Code button, Backspace, and copy toast

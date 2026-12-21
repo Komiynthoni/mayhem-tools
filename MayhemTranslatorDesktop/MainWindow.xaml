@@ -11,6 +11,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="CanResizeWithGrip"
+        PreviewMouseMove="Window_PreviewMouseMove"
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Border Background="{StaticResource WindowBgBrush}"
@@ -136,16 +137,16 @@
                     <!-- Heading + Counter -->
                     <Grid x:Name="TranslatorHeader" Grid.Row="0" Margin="0,0,0,12">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="❄"
+                            <TextBlock Text="📞"
                                        Foreground="{StaticResource AccentBrush}"
                                        FontSize="18"
                                        Margin="0,0,7,0"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="Mayhem Translator"
+                                       VerticalAlignment="Center" Width="59" />
+                            <TextBlock Text="SCP-079 Ascension Translator"
                                        Foreground="{StaticResource TextBrush}"
                                        FontSize="19"
                                        FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                                       VerticalAlignment="Center" Width="313" />
                         </StackPanel>
                         <TextBlock x:Name="CounterText"
                                    Text="0 / 9"
@@ -466,6 +467,16 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid>
+                                    <TextBlock Text="v1.6" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 21, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Fixed parallax snow visibility with frosted cards, foreground flakes, and mouse wind response</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
                                     <TextBlock Text="v1.5" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 20, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -578,7 +589,7 @@
                                        RequestNavigate="GitHubLink_RequestNavigate">GitHub</Hyperlink>.
                         </TextBlock>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.5 · Last updated Dec 20, 2026"
+                                   Text="v1.6 · Last updated Dec 21, 2026"
                                    FontFamily="Consolas"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"
@@ -586,6 +597,11 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Foreground Parallax Snow Layer (non-interactive) -->
+            <Canvas x:Name="SnowForegroundCanvas"
+                    IsHitTestVisible="False"
+                    ClipToBounds="True" />
 
             <!-- Frosted Toast Notification -->
             <Border x:Name="ToastBorder"
