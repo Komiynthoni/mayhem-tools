@@ -17,9 +17,9 @@ namespace MayhemTranslatorDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.8";
-    private const string LastUpdated = "Dec 21, 2026 · 11:23 AM EST";
-    private static readonly Version CurrentVersion = new(1, 8);
+    private const string AppVersion = "v1.9";
+    private const string LastUpdated = "Dec 21, 2026 · 11:30 AM EST";
+    private static readonly Version CurrentVersion = new(1, 9);
     private const int DefaultRate = 2;
     private const int DefaultVolume = 100;
 
@@ -312,7 +312,7 @@ public partial class MainWindow : Window
 
         var flakeColor = _breachMode
             ? Color.FromRgb(252, 165, 165)
-            : Color.FromRgb(224, 242, 254);
+            : Color.FromRgb(207, 250, 254);
 
         foreach (var layer in layers)
         {
@@ -688,7 +688,7 @@ public partial class MainWindow : Window
         var accentBrush = (Brush)FindResource("AccentBrush");
         var dimBrush = (Brush)FindResource("DimBrush");
         var borderDark = (Brush)FindResource("BorderBrushDark");
-        var filledBorder = new SolidColorBrush(Color.FromRgb(0x36, 0x4D, 0x68));
+        var filledBorder = new SolidColorBrush(Color.FromRgb(0x1D, 0x6F, 0x82));
 
         for (int i = 0; i < MaxLength; i++)
         {

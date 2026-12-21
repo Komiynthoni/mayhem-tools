@@ -1,3 +1,6 @@
+## v1.9 (Dec 21, 2026)
+- Shifted the color scheme to a cooler cyan palette
+
 ## v1.8 (Dec 21, 2026)
 - Updated the hidden footer easter egg message
 

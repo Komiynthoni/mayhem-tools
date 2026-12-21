@@ -15,9 +15,9 @@ namespace MayhemTranslatorMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.8";
-    private const string LastUpdated = "Dec 21, 2026 · 11:23 AM EST";
-    private static readonly Version CurrentVersion = new(1, 8);
+    private const string AppVersion = "v1.9";
+    private const string LastUpdated = "Dec 21, 2026 · 11:30 AM EST";
+    private static readonly Version CurrentVersion = new(1, 9);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -81,15 +81,15 @@ public partial class MainWindow : Window
         Key.B, Key.A,
     };
 
-    private static readonly IBrush BgColor = SolidColorBrush.Parse("#0E131B");
-    private static readonly IBrush SurfaceColor = SolidColorBrush.Parse("#EB151D29");
-    private static readonly IBrush BorderDarkColor = SolidColorBrush.Parse("#273549");
-    private static readonly IBrush BorderFocusColor = SolidColorBrush.Parse("#4C6B8A");
-    private static readonly IBrush FilledBorderColor = SolidColorBrush.Parse("#364D68");
-    private static readonly IBrush TextColor = SolidColorBrush.Parse("#F0F6FC");
-    private static readonly IBrush MutedColor = SolidColorBrush.Parse("#8FA5BD");
-    private static readonly IBrush DimColor = SolidColorBrush.Parse("#53677E");
-    private static readonly IBrush AccentColor = SolidColorBrush.Parse("#BAE6FD");
+    private static readonly IBrush BgColor = SolidColorBrush.Parse("#081318");
+    private static readonly IBrush SurfaceColor = SolidColorBrush.Parse("#CC0F222B");
+    private static readonly IBrush BorderDarkColor = SolidColorBrush.Parse("#1E3E4C");
+    private static readonly IBrush BorderFocusColor = SolidColorBrush.Parse("#2F6B80");
+    private static readonly IBrush FilledBorderColor = SolidColorBrush.Parse("#1D6F82");
+    private static readonly IBrush TextColor = SolidColorBrush.Parse("#ECFEFF");
+    private static readonly IBrush MutedColor = SolidColorBrush.Parse("#8BBAC7");
+    private static readonly IBrush DimColor = SolidColorBrush.Parse("#4D7987");
+    private static readonly IBrush AccentColor = SolidColorBrush.Parse("#22D3EE");
     private static readonly IBrush OkColor = SolidColorBrush.Parse("#5EEAD4");
     private static readonly IBrush DangerColor = SolidColorBrush.Parse("#F87171");
     private static readonly IBrush OkBorderColor = new SolidColorBrush(Color.FromArgb(0x70, 0x5E, 0xEA, 0xD4));
@@ -283,7 +283,7 @@ public partial class MainWindow : Window
 
         var flakeColor = _breachMode
             ? Color.FromRgb(252, 165, 165)
-            : Color.FromRgb(224, 242, 254);
+            : Color.FromRgb(207, 250, 254);
 
         foreach (var layer in layers)
         {
