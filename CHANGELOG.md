@@ -1,3 +1,6 @@
+## v1.7 (Dec 21, 2026)
+- Added a few hidden SCP and winter easter eggs
+
 ## v1.6 (Dec 21, 2026)
 - Fixed parallax snow visibility with frosted cards, foreground flakes, and mouse wind response
 

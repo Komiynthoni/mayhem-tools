@@ -15,9 +15,9 @@ namespace MayhemTranslatorMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.6";
-    private const string LastUpdated = "Dec 21, 2026 · 12:46 AM EST";
-    private static readonly Version CurrentVersion = new(1, 6);
+    private const string AppVersion = "v1.7";
+    private const string LastUpdated = "Dec 21, 2026 · 12:50 AM EST";
+    private static readonly Version CurrentVersion = new(1, 7);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -74,6 +74,12 @@ public partial class MainWindow : Window
         KeyTable.ToDictionary(entry => entry.Letter);
 
     private static readonly double[] OpacitySteps = { 1.0, 0.88, 0.74 };
+    private static readonly Key[] KonamiSequence =
+    {
+        Key.Up, Key.Up, Key.Down, Key.Down,
+        Key.Left, Key.Right, Key.Left, Key.Right,
+        Key.B, Key.A,
+    };
 
     private static readonly IBrush BgColor = SolidColorBrush.Parse("#0E131B");
     private static readonly IBrush SurfaceColor = SolidColorBrush.Parse("#EB151D29");
@@ -112,6 +118,11 @@ public partial class MainWindow : Window
     private double _snowTick;
     private double _windTarget;
     private double _windCurrent;
+    private bool _blizzardMode;
+    private bool _breachMode;
+    private int _snowClicks;
+    private int _versionClicks;
+    private int _konamiProgress;
     private string _currentOutput = string.Empty;
     private string _prevClean = string.Empty;
     private UpdateInfo? _pendingUpdate;
@@ -256,12 +267,23 @@ public partial class MainWindow : Window
         double w = Bounds.Width > 0 ? Bounds.Width : Width;
         double h = Bounds.Height > 0 ? Bounds.Height : Height;
 
-        var layers = new (Canvas Target, int Count, double MinSize, double MaxSize, double MinSpeed, double MaxSpeed, double MinAlpha, double MaxAlpha, double Depth)[]
-        {
-            (SnowCanvas,           24, 1.8, 2.8, 0.30, 0.55, 0.32, 0.52, 0.45),
-            (SnowCanvas,           20, 2.8, 4.0, 0.60, 0.95, 0.45, 0.68, 1.00),
-            (SnowForegroundCanvas, 14, 3.8, 5.4, 1.00, 1.45, 0.30, 0.52, 1.85),
-        };
+        var layers = _blizzardMode
+            ? new (Canvas Target, int Count, double MinSize, double MaxSize, double MinSpeed, double MaxSpeed, double MinAlpha, double MaxAlpha, double Depth)[]
+            {
+                (SnowCanvas,           52, 1.8, 3.0, 0.90, 1.60, 0.35, 0.60, 0.65),
+                (SnowCanvas,           42, 3.0, 4.4, 1.60, 2.50, 0.50, 0.78, 1.35),
+                (SnowForegroundCanvas, 28, 4.2, 6.2, 2.40, 3.60, 0.35, 0.62, 2.40),
+            }
+            : new (Canvas Target, int Count, double MinSize, double MaxSize, double MinSpeed, double MaxSpeed, double MinAlpha, double MaxAlpha, double Depth)[]
+            {
+                (SnowCanvas,           24, 1.8, 2.8, 0.30, 0.55, 0.32, 0.52, 0.45),
+                (SnowCanvas,           20, 2.8, 4.0, 0.60, 0.95, 0.45, 0.68, 1.00),
+                (SnowForegroundCanvas, 14, 3.8, 5.4, 1.00, 1.45, 0.30, 0.52, 1.85),
+            };
+
+        var flakeColor = _breachMode
+            ? Color.FromRgb(252, 165, 165)
+            : Color.FromRgb(224, 242, 254);
 
         foreach (var layer in layers)
         {
@@ -273,7 +295,7 @@ public partial class MainWindow : Window
                 {
                     Width = size,
                     Height = size,
-                    Fill = new SolidColorBrush(Color.FromRgb(224, 242, 254)),
+                    Fill = new SolidColorBrush(flakeColor),
                     Opacity = baseAlpha,
                     IsHitTestVisible = false,
                 };
@@ -319,8 +341,9 @@ public partial class MainWindow : Window
 
         foreach (var flake in _snowFlakes)
         {
+            double gust = _blizzardMode ? (1.8 + Math.Sin(_snowTick * 2.5) * 0.9) : 0;
             flake.Y += flake.SpeedY;
-            flake.X += flake.DriftX + (_windCurrent * flake.Depth) + Math.Sin(_snowTick * 1.4 + flake.Phase) * (0.25 * flake.Depth);
+            flake.X += flake.DriftX + ((_windCurrent + gust) * flake.Depth) + Math.Sin(_snowTick * 1.4 + flake.Phase) * (0.25 * flake.Depth);
 
             if (flake.Y > h + 8)
             {
@@ -581,8 +604,9 @@ public partial class MainWindow : Window
         if (_isInitialized && justCompleted)
         {
             AnimateCompletionWave();
+            bool triggeredEgg = TryTriggerCodeEasterEgg(clean);
             if (_settings.AutoCopy && !string.IsNullOrEmpty(_currentOutput))
-                _ = AutoCopyOutputAsync(_currentOutput);
+                _ = AutoCopyOutputAsync(_currentOutput, silentToast: triggeredEgg);
         }
 
         if (words.Count > 0)
@@ -615,12 +639,13 @@ public partial class MainWindow : Window
         _speech.Speak(text, _settings.VoiceName, rateOverride ?? _settings.RateWpm);
     }
 
-    private async Task AutoCopyOutputAsync(string code)
+    private async Task AutoCopyOutputAsync(string code, bool silentToast = false)
     {
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(code);
-            ShowToast($"Auto-copied {code}");
+            if (!silentToast)
+                ShowToast($"Auto-copied {code}");
         }
     }
 
@@ -1067,8 +1092,132 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool TryTriggerCodeEasterEgg(string clean)
+    {
+        switch (clean)
+        {
+            case "AIFFFBEGD":
+                ShowToast("SCP-079: Ascension protocol accepted.");
+                Speak("Ascension protocol accepted.");
+                return true;
+
+            case "AHJAHJAHJ":
+                TintSlots(Color.FromRgb(0x22, 0xC5, 0x5E));
+                ShowToast("SCP-079: ACCESS GRANTED (Tier-5)");
+                Speak("Access granted. Welcome, Tier 5.");
+                return true;
+
+            case "BHDBHDBHD":
+                ShowToast("SCP-173: Don't blink.");
+                Speak("Don't blink.");
+                return true;
+
+            case "AJGAJGAJG":
+                ShowToast("SCP-096: Four pixels.");
+                Speak("Four pixels.");
+                return true;
+
+            case "AAAAAAAAA":
+                TintSlots(Color.FromRgb(0xF8, 0x71, 0x71));
+                TranslatorCard.BorderBrush = DangerColor;
+                ShowToast("Alpha Warhead armed. Good luck.");
+                Speak("Alpha warhead detonation sequence engaged.");
+                return true;
+
+            case "IIIIIIIII":
+                ShowToast("IMMINENT. IMMINENT. IMMINENT.");
+                Speak("Imminent. Imminent. Imminent.");
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private void TintSlots(Color color)
+    {
+        var fg = new SolidColorBrush(color);
+        var border = new SolidColorBrush(Color.FromArgb(0xB0, color.R, color.G, color.B));
+        for (int i = 0; i < _slotBorders.Count; i++)
+        {
+            _slotLabels[i].Foreground = fg;
+            _slotBorders[i].BorderBrush = border;
+        }
+    }
+
+    private void HeaderIconText_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        _snowClicks++;
+        if (_snowClicks < 5)
+            return;
+
+        _snowClicks = 0;
+        _blizzardMode = !_blizzardMode;
+        if (_blizzardMode && !_settings.SnowEnabled)
+        {
+            _settings.SnowEnabled = true;
+            SnowCheck.IsChecked = true;
+            UpdateSnowVisibility();
+        }
+        InitSnow();
+        ShowToast(_blizzardMode ? "❄ Blizzard Mode activated" : "Blizzard Mode off");
+        Speak(_blizzardMode ? "Blizzard mode activated." : "Blizzard mode off.");
+    }
+
+    private void VersionText_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        _versionClicks++;
+        if (_versionClicks < 5)
+            return;
+
+        _versionClicks = 0;
+        ShowToast("Made for Inter's Mayhem crew — don't detonate Warhead.");
+        AnimateCompletionWave();
+    }
+
+    private void ToggleBreachMode()
+    {
+        _breachMode = !_breachMode;
+        if (_breachMode)
+        {
+            TranslatorCard.BorderBrush = DangerColor;
+            TintSlots(Color.FromRgb(0xF8, 0x71, 0x71));
+            ShowToast("CONTAINMENT BREACH MODE");
+            Speak("Containment breach detected.");
+        }
+        else
+        {
+            UpdateOutput();
+            ShowToast("Containment restored");
+            Speak("Containment restored.");
+        }
+        InitSnow();
+    }
+
     private void Window_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == KonamiSequence[_konamiProgress])
+        {
+            _konamiProgress++;
+            if (_konamiProgress == KonamiSequence.Length)
+            {
+                _konamiProgress = 0;
+                ToggleBreachMode();
+                e.Handled = true;
+                return;
+            }
+        }
+        else if (e.Key != Key.LeftShift && e.Key != Key.RightShift)
+        {
+            _konamiProgress = e.Key == KonamiSequence[0] ? 1 : 0;
+        }
+
         if (e.Key != Key.Escape)
             return;
 
