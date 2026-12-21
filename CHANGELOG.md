@@ -1,3 +1,8 @@
+## v1.5 (Dec 20, 2026)
+- Added slot pop-in, 9/9 completion ripple, smooth tab/modal fades, and 3-layer snow
+- Added live phonetic word readout, Speak Code button, Backspace, and copy toast
+- Added Mini HUD overlay mode, interactive Guide checklist, Auto-Copy at 9/9, and Snow toggle
+
 ## v1.4 (Dec 19, 2026)
 - Merged Windows and macOS (Apple Silicon) projects into main
 - Unified releases so every version ships both Windows and macOS together
