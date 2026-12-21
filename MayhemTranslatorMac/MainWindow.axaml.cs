@@ -15,9 +15,9 @@ namespace MayhemTranslatorMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.7";
-    private const string LastUpdated = "Dec 21, 2026 · 12:50 AM EST";
-    private static readonly Version CurrentVersion = new(1, 7);
+    private const string AppVersion = "v1.8";
+    private const string LastUpdated = "Dec 21, 2026 · 11:23 AM EST";
+    private static readonly Version CurrentVersion = new(1, 8);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -1177,7 +1177,7 @@ public partial class MainWindow : Window
             return;
 
         _versionClicks = 0;
-        ShowToast("Made for Inter's Mayhem crew — don't detonate Warhead.");
+        ShowToast("I made this tool for my friends but anyone can use it!");
         AnimateCompletionWave();
     }
 

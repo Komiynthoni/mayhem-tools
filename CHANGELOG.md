@@ -1,3 +1,6 @@
+## v1.8 (Dec 21, 2026)
+- Updated the hidden footer easter egg message
+
 ## v1.7 (Dec 21, 2026)
 - Added a few hidden SCP and winter easter eggs
 
