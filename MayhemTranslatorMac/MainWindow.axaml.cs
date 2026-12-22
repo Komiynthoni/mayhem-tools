@@ -15,9 +15,9 @@ namespace MayhemTranslatorMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.10";
-    private const string LastUpdated = "Dec 21, 2026 · 10:48 PM EST";
-    private static readonly Version CurrentVersion = new(1, 10);
+    private const string AppVersion = "v1.11";
+    private const string LastUpdated = "Dec 21, 2026 · 10:56 PM EST";
+    private static readonly Version CurrentVersion = new(1, 11);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(

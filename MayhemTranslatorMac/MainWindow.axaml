@@ -292,8 +292,14 @@
                                     • <Run FontWeight="SemiBold" Foreground="#F0F6FC">HCZ</Run>: <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#BAE6FD">127 containment</Run> or <Run FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="#BAE6FD">TestRoom</Run>
                                 </TextBlock>
                                 <TextBlock Foreground="#D6E4F2" FontSize="12.5" Margin="34,0,0,0" TextWrapping="Wrap">
-                                    • <Run FontWeight="SemiBold" Foreground="#F0F6FC">EZ</Run>: Any of the offices
+                                    • <Run FontWeight="SemiBold" Foreground="#F0F6FC">EZ</Run>: Any of the EZ offices, one possibly behind a cubicle, and one possibly in intercom
                                 </TextBlock>
+                                <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0" Margin="26,5,0,0" Padding="0,7,0,0">
+                                    <TextBlock Text="There is no guarantee for any amount of computers to be in a zone, only that LCZ will have 1 minimum and maximum."
+                                               Foreground="{StaticResource MutedBrush}"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap" />
+                                </Border>
                             </StackPanel>
                         </Border>
 
@@ -402,6 +408,16 @@
                                         Click="CheckUpdatesBtn_Click" />
                             </StackPanel>
                         </Grid>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.11" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 21, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" TextWrapping="Wrap">• Updated Step 3 EZ computer locations and added zone spawn note</TextBlock>
+                            </StackPanel>
+                        </Border>
 
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
                             <StackPanel Spacing="3">
@@ -564,7 +580,7 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.10 · Apple Silicon · Last updated Dec 21, 2026"
+                                   Text="v1.11 · Apple Silicon · Last updated Dec 21, 2026"
                                    FontFamily="SF Mono, Menlo, Consolas, monospace"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"
