@@ -60,10 +60,24 @@ jobs:
       - name: Package MayhemTranslator.app
         run: |
           rm -f publish/*.pdb
-          mkdir -p "MayhemTranslator.app/Contents/MacOS"
+          mkdir -p "MayhemTranslator.app/Contents/MacOS" "MayhemTranslator.app/Contents/Resources"
           cp packaging/Info.plist "MayhemTranslator.app/Contents/Info.plist"
           cp -R publish/* "MayhemTranslator.app/Contents/MacOS/"
           chmod +x "MayhemTranslator.app/Contents/MacOS/MayhemTranslator"
+
+          mkdir -p AppIcon.iconset
+          sips -z 16 16     packaging/appicon.png --out AppIcon.iconset/icon_16x16.png
+          sips -z 32 32     packaging/appicon.png --out AppIcon.iconset/icon_16x16@2x.png
+          sips -z 32 32     packaging/appicon.png --out AppIcon.iconset/icon_32x32.png
+          sips -z 64 64     packaging/appicon.png --out AppIcon.iconset/icon_32x32@2x.png
+          sips -z 128 128   packaging/appicon.png --out AppIcon.iconset/icon_128x128.png
+          sips -z 256 256   packaging/appicon.png --out AppIcon.iconset/icon_128x128@2x.png
+          sips -z 256 256   packaging/appicon.png --out AppIcon.iconset/icon_256x256.png
+          sips -z 512 512   packaging/appicon.png --out AppIcon.iconset/icon_256x256@2x.png
+          sips -z 512 512   packaging/appicon.png --out AppIcon.iconset/icon_512x512.png
+          cp packaging/appicon.png AppIcon.iconset/icon_512x512@2x.png
+          iconutil -c icns AppIcon.iconset -o "MayhemTranslator.app/Contents/Resources/AppIcon.icns"
+
           codesign --force --deep --sign - "MayhemTranslator.app"
           ditto -c -k --keepParent "MayhemTranslator.app" "MayhemTranslator-macOS-arm64.zip"
 

@@ -1,3 +1,7 @@
+## v1.10 (Dec 21, 2026)
+- Added custom cyan phone app icon (Windows, macOS, and taskbar/Dock)
+- Renamed macOS menu bar app name to Inter's Tools
+
 ## v1.9 (Dec 21, 2026)
 - Shifted the color scheme to a cooler cyan palette
 

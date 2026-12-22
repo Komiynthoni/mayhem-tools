@@ -7,11 +7,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MayhemTranslator</AssemblyName>
     <RootNamespace>MayhemTranslatorMac</RootNamespace>
-    <Version>1.9.0</Version>
-    <Product>Mayhem Translator</Product>
+    <Version>1.10.0</Version>
+    <Product>Inter's Tools</Product>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\appicon.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.2.5" />
