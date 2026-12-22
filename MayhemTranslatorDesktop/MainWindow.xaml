@@ -357,7 +357,7 @@
                                     • <Run FontWeight="SemiBold" Foreground="#F0F6FC">EZ</Run>: Any of the EZ offices, one possibly behind a cubicle, and one possibly in intercom
                                 </TextBlock>
                                 <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0" Margin="24,9,0,0" Padding="0,7,0,0">
-                                    <TextBlock Text="There is no guarantee for any amount of computers to be in a zone, only that LCZ will have 1 minimum and maximum."
+                                    <TextBlock Text="There will be 3 computers that spawn in the round. There will always be only 1 in LCZ. 2 others can be either in HCZ or EZ or both."
                                                Foreground="{StaticResource MutedBrush}"
                                                FontSize="11.5"
                                                TextWrapping="Wrap" />
@@ -473,6 +473,16 @@
                                         Click="CheckUpdatesBtn_Click" />
                             </StackPanel>
                         </Grid>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="v1.12" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 21, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Reworded Step 3 computer spawn note to be clearer</TextBlock>
+                            </StackPanel>
+                        </Border>
 
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
                             <StackPanel>
@@ -650,7 +660,7 @@
                                        RequestNavigate="GitHubLink_RequestNavigate">GitHub</Hyperlink>.
                         </TextBlock>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.11 · Last updated Dec 21, 2026"
+                                   Text="v1.12 · Last updated Dec 21, 2026"
                                    FontFamily="Consolas"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"

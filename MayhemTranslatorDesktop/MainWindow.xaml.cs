@@ -17,9 +17,9 @@ namespace MayhemTranslatorDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.11";
-    private const string LastUpdated = "Dec 21, 2026 · 10:56 PM EST";
-    private static readonly Version CurrentVersion = new(1, 11);
+    private const string AppVersion = "v1.12";
+    private const string LastUpdated = "Dec 21, 2026 · 11:14 PM EST";
+    private static readonly Version CurrentVersion = new(1, 12);
     private const int DefaultRate = 2;
     private const int DefaultVolume = 100;
 

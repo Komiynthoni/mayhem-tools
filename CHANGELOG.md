@@ -1,3 +1,6 @@
+## v1.12 (Dec 21, 2026)
+- Reworded Step 3 computer spawn note to be clearer
+
 ## v1.11 (Dec 21, 2026)
 - Updated Step 3 EZ computer locations and added zone spawn note
 
