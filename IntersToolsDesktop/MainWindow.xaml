@@ -1,7 +1,7 @@
-﻿<Window x:Class="MayhemTranslatorDesktop.MainWindow"
+﻿<Window x:Class="IntersToolsDesktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Mayhem Translator"
+        Title="Inter's Tools"
         Icon="appicon.ico"
         Width="700"
         Height="545"
@@ -477,6 +477,16 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid>
+                                    <TextBlock Text="v1.13" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 21, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Renamed the project, executables, and releases to Inter's Tools</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
                                     <TextBlock Text="v1.12" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 21, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -660,7 +670,7 @@
                                        RequestNavigate="GitHubLink_RequestNavigate">GitHub</Hyperlink>.
                         </TextBlock>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.12 · Last updated Dec 21, 2026"
+                                   Text="v1.13 · Last updated Dec 21, 2026"
                                    FontFamily="Consolas"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"

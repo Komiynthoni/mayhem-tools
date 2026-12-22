@@ -2,7 +2,7 @@
 using System.Data;
 using System.Windows;
 
-namespace MayhemTranslatorDesktop;
+namespace IntersToolsDesktop;
 
 /// <summary>
 /// Interaction logic for App.xaml

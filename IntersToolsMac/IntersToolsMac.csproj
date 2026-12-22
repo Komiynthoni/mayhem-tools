@@ -5,10 +5,11 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>MayhemTranslator</AssemblyName>
-    <RootNamespace>MayhemTranslatorMac</RootNamespace>
-    <Version>1.12.0</Version>
+    <AssemblyName>IntersTools</AssemblyName>
+    <RootNamespace>IntersToolsMac</RootNamespace>
+    <Version>1.13.0</Version>
     <Product>Inter's Tools</Product>
+    <AssemblyTitle>Inter's Tools</AssemblyTitle>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

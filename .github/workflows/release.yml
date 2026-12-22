@@ -28,7 +28,7 @@ jobs:
 
       - name: Publish Windows single-file EXE
         run: >
-          dotnet publish MayhemTranslatorDesktop/MayhemTranslatorDesktop.csproj
+          dotnet publish IntersToolsDesktop/IntersToolsDesktop.csproj
           -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -o publish
@@ -37,7 +37,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-exe
-          path: publish/MayhemTranslator.exe
+          path: publish/IntersTools.exe
 
   build-macos:
     runs-on: macos-latest
@@ -52,18 +52,18 @@ jobs:
 
       - name: Publish Apple Silicon (osx-arm64)
         run: >
-          dotnet publish MayhemTranslatorMac/MayhemTranslatorMac.csproj
+          dotnet publish IntersToolsMac/IntersToolsMac.csproj
           -c Release -r osx-arm64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -o publish
 
-      - name: Package MayhemTranslator.app
+      - name: Package Inter's Tools.app
         run: |
           rm -f publish/*.pdb
-          mkdir -p "MayhemTranslator.app/Contents/MacOS" "MayhemTranslator.app/Contents/Resources"
-          cp packaging/Info.plist "MayhemTranslator.app/Contents/Info.plist"
-          cp -R publish/* "MayhemTranslator.app/Contents/MacOS/"
-          chmod +x "MayhemTranslator.app/Contents/MacOS/MayhemTranslator"
+          mkdir -p "Inter's Tools.app/Contents/MacOS" "Inter's Tools.app/Contents/Resources"
+          cp packaging/Info.plist "Inter's Tools.app/Contents/Info.plist"
+          cp -R publish/* "Inter's Tools.app/Contents/MacOS/"
+          chmod +x "Inter's Tools.app/Contents/MacOS/IntersTools"
 
           mkdir -p AppIcon.iconset
           sips -z 16 16     packaging/appicon.png --out AppIcon.iconset/icon_16x16.png
@@ -76,16 +76,16 @@ jobs:
           sips -z 512 512   packaging/appicon.png --out AppIcon.iconset/icon_256x256@2x.png
           sips -z 512 512   packaging/appicon.png --out AppIcon.iconset/icon_512x512.png
           cp packaging/appicon.png AppIcon.iconset/icon_512x512@2x.png
-          iconutil -c icns AppIcon.iconset -o "MayhemTranslator.app/Contents/Resources/AppIcon.icns"
+          iconutil -c icns AppIcon.iconset -o "Inter's Tools.app/Contents/Resources/AppIcon.icns"
 
-          codesign --force --deep --sign - "MayhemTranslator.app"
-          ditto -c -k --keepParent "MayhemTranslator.app" "MayhemTranslator-macOS-arm64.zip"
+          codesign --force --deep --sign - "Inter's Tools.app"
+          ditto -c -k --keepParent "Inter's Tools.app" "IntersTools-macOS-arm64.zip"
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: macos-arm64
-          path: MayhemTranslator-macOS-arm64.zip
+          path: IntersTools-macOS-arm64.zip
 
   publish-release:
     needs: [build-windows, build-macos]
@@ -111,7 +111,7 @@ jobs:
           if [ ! -s release_notes.txt ]; then
             echo "Windows (x64) and macOS (Apple Silicon) builds for $TAG." > release_notes.txt
           fi
-          printf "\n\n**macOS first launch:** unzip, then right-click \`MayhemTranslator.app\` -> **Open** (or allow in System Settings -> Privacy & Security).\n" >> release_notes.txt
+          printf "\n\n**macOS first launch:** unzip, then right-click \`Inter's Tools.app\` -> **Open** (or allow in System Settings -> Privacy & Security).\n" >> release_notes.txt
 
       - name: Publish Latest GitHub Release
         env:
@@ -120,15 +120,15 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
-              artifacts/windows-exe/MayhemTranslator.exe \
-              artifacts/macos-arm64/MayhemTranslator-macOS-arm64.zip \
+              artifacts/windows-exe/IntersTools.exe \
+              artifacts/macos-arm64/IntersTools-macOS-arm64.zip \
               --clobber
             gh release edit "$TAG" --latest --notes-file release_notes.txt
           else
             gh release create "$TAG" \
-              artifacts/windows-exe/MayhemTranslator.exe \
-              artifacts/macos-arm64/MayhemTranslator-macOS-arm64.zip \
-              --title "Mayhem Translator $TAG" \
+              artifacts/windows-exe/IntersTools.exe \
+              artifacts/macos-arm64/IntersTools-macOS-arm64.zip \
+              --title "Inter's Tools $TAG" \
               --notes-file release_notes.txt \
               --latest
           fi

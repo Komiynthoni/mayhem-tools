@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace MayhemTranslatorMac;
+namespace IntersToolsMac;
 
 internal sealed class MacSpeechService : IDisposable
 {

@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace MayhemTranslatorMac;
+namespace IntersToolsMac;
 
 internal static class Program
 {

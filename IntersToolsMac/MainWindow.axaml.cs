@@ -1,30 +1,27 @@
-﻿using System.Diagnostics;
-using System.IO;
-using System.Speech.Synthesis;
 using System.Text;
 using System.Text.Json;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
 
-namespace MayhemTranslatorDesktop;
+namespace IntersToolsMac;
 
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.12";
-    private const string LastUpdated = "Dec 21, 2026 · 11:14 PM EST";
-    private static readonly Version CurrentVersion = new(1, 12);
-    private const int DefaultRate = 2;
-    private const int DefaultVolume = 100;
+    private const string AppVersion = "v1.13";
+    private const string LastUpdated = "Dec 21, 2026 · 11:18 PM EST";
+    private static readonly Version CurrentVersion = new(1, 13);
+    private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "MayhemTranslator",
         "settings.json");
 
@@ -41,8 +38,7 @@ public partial class MainWindow : Window
     private sealed class AppSettings
     {
         public string? VoiceName { get; set; }
-        public int Rate { get; set; } = DefaultRate;
-        public int Volume { get; set; } = DefaultVolume;
+        public int RateWpm { get; set; } = DefaultRateWpm;
         public bool SoundEnabled { get; set; } = true;
         public bool AutoCopy { get; set; }
         public bool SnowEnabled { get; set; } = true;
@@ -84,15 +80,28 @@ public partial class MainWindow : Window
         Key.Left, Key.Right, Key.Left, Key.Right,
         Key.B, Key.A,
     };
-    private static readonly CubicEase SmoothEase = new() { EasingMode = EasingMode.EaseOut };
+
+    private static readonly IBrush BgColor = SolidColorBrush.Parse("#081318");
+    private static readonly IBrush SurfaceColor = SolidColorBrush.Parse("#CC0F222B");
+    private static readonly IBrush BorderDarkColor = SolidColorBrush.Parse("#1E3E4C");
+    private static readonly IBrush BorderFocusColor = SolidColorBrush.Parse("#2F6B80");
+    private static readonly IBrush FilledBorderColor = SolidColorBrush.Parse("#1D6F82");
+    private static readonly IBrush TextColor = SolidColorBrush.Parse("#ECFEFF");
+    private static readonly IBrush MutedColor = SolidColorBrush.Parse("#8BBAC7");
+    private static readonly IBrush DimColor = SolidColorBrush.Parse("#4D7987");
+    private static readonly IBrush AccentColor = SolidColorBrush.Parse("#22D3EE");
+    private static readonly IBrush OkColor = SolidColorBrush.Parse("#5EEAD4");
+    private static readonly IBrush DangerColor = SolidColorBrush.Parse("#F87171");
+    private static readonly IBrush OkBorderColor = new SolidColorBrush(Color.FromArgb(0x70, 0x5E, 0xEA, 0xD4));
+    private static readonly FontFamily MonoFont = new("SF Mono, Menlo, Consolas, monospace");
 
     private readonly List<Border> _slotBorders = new();
     private readonly List<TextBlock> _slotLabels = new();
     private readonly Dictionary<char, Button> _keyButtonsByLetter = new();
     private readonly List<SnowFlake> _snowFlakes = new();
-    private readonly List<string> _installedVoices = new();
     private readonly Random _rng = new();
-    private readonly SpeechSynthesizer? _synth;
+    private readonly MacSpeechService _speech = new();
+    private readonly List<string> _installedVoices;
     private readonly DispatcherTimer _copyResetTimer;
     private readonly DispatcherTimer _toastHideTimer;
     private readonly DispatcherTimer _snowTimer;
@@ -122,24 +131,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        VersionText.Text = $"{AppVersion} · Last updated {LastUpdated}";
+        VersionText.Text = $"{AppVersion} · Apple Silicon · Last updated {LastUpdated}";
         _settings = LoadSettings();
-
-        try
-        {
-            _synth = new SpeechSynthesizer();
-            _synth.SetOutputToDefaultAudioDevice();
-            foreach (var voice in _synth.GetInstalledVoices().Where(v => v.Enabled))
-            {
-                _installedVoices.Add(voice.VoiceInfo.Name);
-            }
-        }
-        catch
-        {
-            _synth = null;
-            SoundBtn.Visibility = Visibility.Collapsed;
-            SpeakCodeBtn.Visibility = Visibility.Collapsed;
-        }
+        _installedVoices = _speech.GetInstalledVoices();
 
         _copyResetTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
         _copyResetTimer.Tick += (_, _) =>
@@ -152,23 +146,27 @@ public partial class MainWindow : Window
         _toastHideTimer.Tick += (_, _) =>
         {
             _toastHideTimer.Stop();
-            HideToast();
+            ToastBorder.Opacity = 0;
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (ToastBorder.Opacity < 0.05)
+                    ToastBorder.IsVisible = false;
+            }, TimeSpan.FromMilliseconds(200));
         };
 
         _snowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _snowTimer.Tick += SnowTimer_Tick;
 
         InitSettingsUi();
-        ApplyVoiceSettings();
         BuildSlots();
         BuildKeyGrid();
         BuildGuideMiniKey();
-        SetActiveTab(ActiveTab.Translator, animate: false);
+        SetActiveTab(ActiveTab.Translator);
         UpdateOutput();
 
         _isInitialized = true;
 
-        Loaded += async (_, _) =>
+        Opened += async (_, _) =>
         {
             InitSnow();
             UpdateSnowVisibility();
@@ -179,7 +177,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _snowTimer.Stop();
-            _synth?.Dispose();
+            _speech.Dispose();
         };
     }
 
@@ -193,8 +191,7 @@ public partial class MainWindow : Window
                 var loaded = JsonSerializer.Deserialize<AppSettings>(json);
                 if (loaded is not null)
                 {
-                    loaded.Rate = Math.Clamp(loaded.Rate, -5, 6);
-                    loaded.Volume = Math.Clamp(loaded.Volume, 0, 100);
+                    loaded.RateWpm = Math.Clamp(loaded.RateWpm, 140, 280);
                     return loaded;
                 }
             }
@@ -236,23 +233,17 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    string? current = _synth?.Voice?.Name;
-                    VoiceCombo.SelectedItem = (current is not null && _installedVoices.Contains(current))
-                        ? current
-                        : _installedVoices[0];
-                    _settings.VoiceName = VoiceCombo.SelectedItem as string;
+                    string preferred = _installedVoices.FirstOrDefault(v =>
+                        v.Equals("Samantha", StringComparison.OrdinalIgnoreCase)) ?? _installedVoices[0];
+                    VoiceCombo.SelectedItem = preferred;
+                    _settings.VoiceName = preferred;
                 }
             }
 
-            RateSlider.Value = _settings.Rate;
-            RateValueText.Text = FormatRate(_settings.Rate);
-
-            VolumeSlider.Value = _settings.Volume;
-            VolumeValueText.Text = $"{_settings.Volume}%";
-
+            RateSlider.Value = _settings.RateWpm;
+            RateValueText.Text = _settings.RateWpm.ToString();
             AutoCopyCheck.IsChecked = _settings.AutoCopy;
             SnowCheck.IsChecked = _settings.SnowEnabled;
-
             UpdateSoundButtonUi();
         }
         finally
@@ -261,31 +252,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ApplyVoiceSettings()
-    {
-        if (_synth is null)
-            return;
-
-        try
-        {
-            if (!string.IsNullOrEmpty(_settings.VoiceName) && _installedVoices.Contains(_settings.VoiceName))
-                _synth.SelectVoice(_settings.VoiceName);
-            _synth.Rate = _settings.Rate;
-            _synth.Volume = _settings.Volume;
-        }
-        catch
-        {
-            // Ignore unsupported voice errors
-        }
-    }
-
     private void UpdateSoundButtonUi()
     {
         SoundBtn.Content = _settings.SoundEnabled ? "Sound: On" : "Sound: Off";
-        SoundBtn.Foreground = (Brush)FindResource(_settings.SoundEnabled ? "MutedBrush" : "DimBrush");
+        SoundBtn.Foreground = _settings.SoundEnabled ? MutedColor : DimColor;
     }
-
-    private static string FormatRate(int rate) => rate > 0 ? $"+{rate}" : rate.ToString();
 
     private void InitSnow()
     {
@@ -293,8 +264,8 @@ public partial class MainWindow : Window
         SnowForegroundCanvas.Children.Clear();
         _snowFlakes.Clear();
 
-        double w = ActualWidth > 0 ? ActualWidth : Width;
-        double h = ActualHeight > 0 ? ActualHeight : Height;
+        double w = Bounds.Width > 0 ? Bounds.Width : Width;
+        double h = Bounds.Height > 0 ? Bounds.Height : Height;
 
         var layers = _blizzardMode
             ? new (Canvas Target, int Count, double MinSize, double MaxSize, double MinSpeed, double MaxSpeed, double MinAlpha, double MaxAlpha, double Depth)[]
@@ -352,9 +323,8 @@ public partial class MainWindow : Window
 
     private void UpdateSnowVisibility()
     {
-        var vis = _settings.SnowEnabled ? Visibility.Visible : Visibility.Collapsed;
-        SnowCanvas.Visibility = vis;
-        SnowForegroundCanvas.Visibility = vis;
+        SnowCanvas.IsVisible = _settings.SnowEnabled;
+        SnowForegroundCanvas.IsVisible = _settings.SnowEnabled;
         if (_settings.SnowEnabled)
             _snowTimer.Start();
         else
@@ -366,8 +336,8 @@ public partial class MainWindow : Window
         _snowTick += 0.033;
         _windCurrent += (_windTarget - _windCurrent) * 0.06;
 
-        double w = SnowCanvas.ActualWidth > 0 ? SnowCanvas.ActualWidth : ActualWidth;
-        double h = SnowCanvas.ActualHeight > 0 ? SnowCanvas.ActualHeight : ActualHeight;
+        double w = SnowCanvas.Bounds.Width > 0 ? SnowCanvas.Bounds.Width : Bounds.Width;
+        double h = SnowCanvas.Bounds.Height > 0 ? SnowCanvas.Bounds.Height : Bounds.Height;
 
         foreach (var flake in _snowFlakes)
         {
@@ -389,9 +359,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Window_PreviewMouseMove(object sender, MouseEventArgs e)
+    private void Window_PointerMoved(object? sender, PointerEventArgs e)
     {
-        double w = ActualWidth > 0 ? ActualWidth : Width;
+        double w = Bounds.Width > 0 ? Bounds.Width : Width;
         var pos = e.GetPosition(this);
         _windTarget = ((pos.X / Math.Max(w, 1)) - 0.5) * 2.2;
     }
@@ -407,30 +377,25 @@ public partial class MainWindow : Window
             var label = new TextBlock
             {
                 Text = "·",
-                FontFamily = new FontFamily("Consolas"),
+                FontFamily = MonoFont,
                 FontSize = 19,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("DimBrush"),
+                FontWeight = FontWeight.SemiBold,
+                Foreground = DimColor,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-
-            var transformGroup = new TransformGroup();
-            transformGroup.Children.Add(new ScaleTransform(1, 1));
-            transformGroup.Children.Add(new TranslateTransform(0, 0));
 
             var border = new Border
             {
                 Height = 44,
                 Margin = new Thickness(i == 0 ? 0 : 2.5, 0, i == MaxLength - 1 ? 0 : 2.5, 0),
-                Background = (Brush)FindResource("BgBrush"),
-                BorderBrush = (Brush)FindResource("BorderBrushDark"),
+                Background = BgColor,
+                BorderBrush = BorderDarkColor,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(7),
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = transformGroup,
                 Child = label,
             };
+            border.Classes.Add("slot");
 
             _slotBorders.Add(border);
             _slotLabels.Add(label);
@@ -449,42 +414,39 @@ public partial class MainWindow : Window
             topGrid.Children.Add(new TextBlock
             {
                 Text = entry.Letter.ToString(),
-                FontFamily = new FontFamily("Consolas"),
+                FontFamily = MonoFont,
                 FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("TextBrush"),
+                FontWeight = FontWeight.SemiBold,
+                Foreground = TextColor,
                 HorizontalAlignment = HorizontalAlignment.Left,
             });
             topGrid.Children.Add(new TextBlock
             {
                 Text = entry.Digit.ToString(),
-                FontFamily = new FontFamily("Consolas"),
+                FontFamily = MonoFont,
                 FontSize = 14,
-                Foreground = (Brush)FindResource("AccentBrush"),
+                Foreground = AccentColor,
                 HorizontalAlignment = HorizontalAlignment.Right,
             });
 
-            var content = new StackPanel();
+            var content = new StackPanel { Spacing = 2 };
             content.Children.Add(topGrid);
             content.Children.Add(new TextBlock
             {
                 Text = entry.Word,
                 FontSize = 11.5,
-                Foreground = (Brush)FindResource("MutedBrush"),
-                Margin = new Thickness(0, 2, 0, 0),
+                Foreground = MutedColor,
             });
 
             var btn = new Button
             {
-                Style = (Style)FindResource("KeyCardButton"),
                 Margin = new Thickness(3.5),
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = new ScaleTransform(1, 1),
                 Content = content,
                 Tag = entry,
             };
-
+            btn.Classes.Add("keycard");
             btn.Click += KeyButton_Click;
+
             _keyButtonsByLetter[entry.Letter] = btn;
             KeyGrid.Children.Add(btn);
         }
@@ -501,23 +463,23 @@ public partial class MainWindow : Window
             {
                 Text = entry.Word,
                 FontSize = 12,
-                Foreground = (Brush)FindResource("MutedBrush"),
+                Foreground = MutedColor,
                 HorizontalAlignment = HorizontalAlignment.Left,
             });
             row.Children.Add(new TextBlock
             {
                 Text = entry.Digit.ToString(),
-                FontFamily = new FontFamily("Consolas"),
+                FontFamily = MonoFont,
                 FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("AccentBrush"),
+                FontWeight = FontWeight.SemiBold,
+                Foreground = AccentColor,
                 HorizontalAlignment = HorizontalAlignment.Right,
             });
 
             GuideMiniKey.Children.Add(new Border
             {
-                Background = (Brush)FindResource("BgBrush"),
-                BorderBrush = (Brush)FindResource("BorderBrushDark"),
+                Background = BgColor,
+                BorderBrush = BorderDarkColor,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(9, 5, 9, 5),
@@ -531,43 +493,24 @@ public partial class MainWindow : Window
     {
         if (index < 0 || index >= _slotBorders.Count)
             return;
-
-        if (_slotBorders[index].RenderTransform is TransformGroup group &&
-            group.Children[0] is ScaleTransform scale)
-        {
-            var anim = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(220) };
-            anim.KeyFrames.Add(new EasingDoubleKeyFrame(0.84, KeyTime.FromPercent(0)));
-            anim.KeyFrames.Add(new EasingDoubleKeyFrame(1.08, KeyTime.FromPercent(0.6), SmoothEase));
-            anim.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromPercent(1.0), SmoothEase));
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
-        }
+        var slot = _slotBorders[index];
+        slot.Classes.Add("pop");
+        DispatcherTimer.RunOnce(() => slot.Classes.Remove("pop"), TimeSpan.FromMilliseconds(150));
     }
 
     private void AnimateCompletionWave()
     {
-        var okBrush = (Brush)FindResource("OkBrush");
-        var okBorder = new SolidColorBrush(Color.FromArgb(0x90, 0x5E, 0xEA, 0xD4));
-
         for (int i = 0; i < _slotBorders.Count; i++)
         {
             int idx = i;
-            if (_slotBorders[idx].RenderTransform is TransformGroup group &&
-                group.Children[1] is TranslateTransform translate)
+            DispatcherTimer.RunOnce(() =>
             {
-                var anim = new DoubleAnimationUsingKeyFrames
-                {
-                    BeginTime = TimeSpan.FromMilliseconds(idx * 32),
-                    Duration = TimeSpan.FromMilliseconds(360),
-                };
-                anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(0)));
-                anim.KeyFrames.Add(new EasingDoubleKeyFrame(-5, KeyTime.FromPercent(0.45), SmoothEase));
-                anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1.0), SmoothEase));
-                translate.BeginAnimation(TranslateTransform.YProperty, anim);
-
-                _slotBorders[idx].BorderBrush = okBorder;
-                _slotLabels[idx].Foreground = okBrush;
-            }
+                var slot = _slotBorders[idx];
+                slot.BorderBrush = OkBorderColor;
+                _slotLabels[idx].Foreground = OkColor;
+                slot.Classes.Add("wave");
+                DispatcherTimer.RunOnce(() => slot.Classes.Remove("wave"), TimeSpan.FromMilliseconds(190));
+            }, TimeSpan.FromMilliseconds(idx * 32));
         }
     }
 
@@ -575,68 +518,24 @@ public partial class MainWindow : Window
     {
         if (!_keyButtonsByLetter.TryGetValue(letter, out var btn))
             return;
-
-        if (btn.RenderTransform is ScaleTransform scale)
-        {
-            var anim = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(170) };
-            anim.KeyFrames.Add(new EasingDoubleKeyFrame(0.94, KeyTime.FromPercent(0.35), SmoothEase));
-            anim.KeyFrames.Add(new EasingDoubleKeyFrame(1.0, KeyTime.FromPercent(1.0), SmoothEase));
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
-        }
-    }
-
-    private void AnimateViewIn(UIElement element)
-    {
-        element.Opacity = 0;
-        element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = SmoothEase });
-
-        if (element.RenderTransform is TranslateTransform tt)
-        {
-            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = SmoothEase });
-        }
-    }
-
-    private void AnimateModalOpen(Grid overlay, Border card)
-    {
-        overlay.Visibility = Visibility.Visible;
-        overlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = SmoothEase });
-
-        if (card.RenderTransform is ScaleTransform st)
-        {
-            var scaleAnim = new DoubleAnimation(0.95, 1.0, TimeSpan.FromMilliseconds(190)) { EasingFunction = SmoothEase };
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
-        }
+        btn.Classes.Add("pulse");
+        DispatcherTimer.RunOnce(() => btn.Classes.Remove("pulse"), TimeSpan.FromMilliseconds(140));
     }
 
     private void ShowToast(string message)
     {
         ToastText.Text = message;
-        ToastBorder.Visibility = Visibility.Visible;
-        ToastBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(160)) { EasingFunction = SmoothEase });
-        if (ToastBorder.RenderTransform is TranslateTransform tt)
-            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(180)) { EasingFunction = SmoothEase });
-
+        ToastBorder.IsVisible = true;
+        ToastBorder.Opacity = 1;
         _toastHideTimer.Stop();
         _toastHideTimer.Start();
     }
 
-    private void HideToast()
+    private static string Sanitize(string? input)
     {
-        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)) { EasingFunction = SmoothEase };
-        fade.Completed += (_, _) =>
-        {
-            if (ToastBorder.Opacity < 0.05)
-                ToastBorder.Visibility = Visibility.Collapsed;
-        };
-        ToastBorder.BeginAnimation(OpacityProperty, fade);
-        if (ToastBorder.RenderTransform is TranslateTransform tt)
-            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, TimeSpan.FromMilliseconds(200)) { EasingFunction = SmoothEase });
-    }
+        if (string.IsNullOrEmpty(input))
+            return string.Empty;
 
-    private static string Sanitize(string input)
-    {
         var sb = new StringBuilder(MaxLength);
         foreach (char raw in input)
         {
@@ -654,17 +553,13 @@ public partial class MainWindow : Window
     private void UpdateOutput()
     {
         string clean = Sanitize(CodeInput.Text);
-        if (CodeInput.Text != clean)
+        if ((CodeInput.Text ?? string.Empty) != clean)
         {
             _isUpdatingInput = true;
             CodeInput.Text = clean;
             CodeInput.CaretIndex = clean.Length;
             _isUpdatingInput = false;
         }
-
-        PlaceholderText.Visibility = string.IsNullOrEmpty(clean)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
 
         var outputBuilder = new StringBuilder(clean.Length);
         var words = new List<string>(clean.Length);
@@ -674,21 +569,15 @@ public partial class MainWindow : Window
             outputBuilder.Append(entry.Digit);
             words.Add(entry.Word);
         }
+
         _currentOutput = outputBuilder.ToString();
 
         bool isComplete = clean.Length == MaxLength;
         bool justCompleted = isComplete && _prevClean.Length < MaxLength;
 
         CounterText.Text = $"{clean.Length} / {MaxLength}";
-        CounterText.Foreground = (Brush)FindResource(isComplete ? "OkBrush" : "MutedBrush");
-        TranslatorCard.BorderBrush = isComplete
-            ? new SolidColorBrush(Color.FromArgb(0x6B, 0x5E, 0xEA, 0xD4))
-            : (Brush)FindResource("BorderBrushDark");
-
-        var accentBrush = (Brush)FindResource("AccentBrush");
-        var dimBrush = (Brush)FindResource("DimBrush");
-        var borderDark = (Brush)FindResource("BorderBrushDark");
-        var filledBorder = new SolidColorBrush(Color.FromRgb(0x1D, 0x6F, 0x82));
+        CounterText.Foreground = isComplete ? OkColor : MutedColor;
+        TranslatorCard.BorderBrush = isComplete ? OkBorderColor : BorderDarkColor;
 
         for (int i = 0; i < MaxLength; i++)
         {
@@ -696,16 +585,16 @@ public partial class MainWindow : Window
             {
                 bool isNew = i >= _prevClean.Length || _prevClean[i] != clean[i];
                 _slotLabels[i].Text = _currentOutput[i].ToString();
-                _slotLabels[i].Foreground = accentBrush;
-                _slotBorders[i].BorderBrush = filledBorder;
+                _slotLabels[i].Foreground = AccentColor;
+                _slotBorders[i].BorderBrush = FilledBorderColor;
                 if (isNew && _isInitialized)
                     AnimateSlotPop(i);
             }
             else
             {
                 _slotLabels[i].Text = "·";
-                _slotLabels[i].Foreground = dimBrush;
-                _slotBorders[i].BorderBrush = borderDark;
+                _slotLabels[i].Foreground = DimColor;
+                _slotBorders[i].BorderBrush = BorderDarkColor;
             }
         }
 
@@ -717,22 +606,18 @@ public partial class MainWindow : Window
             AnimateCompletionWave();
             bool triggeredEgg = TryTriggerCodeEasterEgg(clean);
             if (_settings.AutoCopy && !string.IsNullOrEmpty(_currentOutput))
-            {
-                Clipboard.SetText(_currentOutput);
-                if (!triggeredEgg)
-                    ShowToast($"Auto-copied {_currentOutput}");
-            }
+                _ = AutoCopyOutputAsync(_currentOutput, silentToast: triggeredEgg);
         }
 
         if (words.Count > 0)
         {
             PhoneticStripText.Text = string.Join(" · ", words);
-            PhoneticStripText.Foreground = (Brush)FindResource("MutedBrush");
+            PhoneticStripText.Foreground = MutedColor;
         }
         else
         {
             PhoneticStripText.Text = "Type or tap letters A–J";
-            PhoneticStripText.Foreground = dimBrush;
+            PhoneticStripText.Foreground = DimColor;
         }
 
         CopyBtn.IsEnabled = _currentOutput.Length > 0;
@@ -748,68 +633,60 @@ public partial class MainWindow : Window
 
     private void Speak(string text, bool force = false, int? rateOverride = null)
     {
-        if ((!_settings.SoundEnabled && !force) || _synth is null)
+        if (!_settings.SoundEnabled && !force)
             return;
 
-        try
+        _speech.Speak(text, _settings.VoiceName, rateOverride ?? _settings.RateWpm);
+    }
+
+    private async Task AutoCopyOutputAsync(string code, bool silentToast = false)
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
-            _synth.Rate = rateOverride ?? _settings.Rate;
-            _synth.SpeakAsyncCancelAll();
-            _synth.SpeakAsync(text);
-        }
-        catch
-        {
-            // Ignore audio device errors
+            await clipboard.SetTextAsync(code);
+            if (!silentToast)
+                ShowToast($"Auto-copied {code}");
         }
     }
 
-    private void CopyCurrentOutput()
+    private async Task CopyCurrentOutputAsync()
     {
         if (string.IsNullOrEmpty(_currentOutput))
             return;
 
-        Clipboard.SetText(_currentOutput);
-        CopyBtn.Content = "Copied";
-        ShowToast($"Copied {_currentOutput}");
-        _copyResetTimer.Stop();
-        _copyResetTimer.Start();
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(_currentOutput);
+            CopyBtn.Content = "Copied";
+            ShowToast($"Copied {_currentOutput}");
+            _copyResetTimer.Stop();
+            _copyResetTimer.Start();
+        }
     }
 
-    private void SetActiveTab(ActiveTab tab, bool animate = true)
+    private void SetActiveTab(ActiveTab tab)
     {
-        TranslatorView.Visibility = tab == ActiveTab.Translator ? Visibility.Visible : Visibility.Collapsed;
-        GuideView.Visibility = tab == ActiveTab.Guide ? Visibility.Visible : Visibility.Collapsed;
-        ChangelogView.Visibility = tab == ActiveTab.Changelog ? Visibility.Visible : Visibility.Collapsed;
-        DisclaimerView.Visibility = tab == ActiveTab.Disclaimer ? Visibility.Visible : Visibility.Collapsed;
+        TranslatorView.IsVisible = tab == ActiveTab.Translator;
+        GuideView.IsVisible = tab == ActiveTab.Guide;
+        ChangelogView.IsVisible = tab == ActiveTab.Changelog;
+        DisclaimerView.IsVisible = tab == ActiveTab.Disclaimer;
 
-        var surface = (Brush)FindResource("SurfaceBrush");
-        var border = (Brush)FindResource("BorderBrushDark");
-        var text = (Brush)FindResource("TextBrush");
-        var muted = (Brush)FindResource("MutedBrush");
+        TranslatorView.Opacity = tab == ActiveTab.Translator ? 1 : 0;
+        GuideView.Opacity = tab == ActiveTab.Guide ? 1 : 0;
+        ChangelogView.Opacity = tab == ActiveTab.Changelog ? 1 : 0;
+        DisclaimerView.Opacity = tab == ActiveTab.Disclaimer ? 1 : 0;
 
         void StyleTab(Button btn, bool active)
         {
-            btn.Background = active ? surface : Brushes.Transparent;
-            btn.BorderBrush = active ? border : Brushes.Transparent;
-            btn.Foreground = active ? text : muted;
+            btn.Background = active ? SurfaceColor : Brushes.Transparent;
+            btn.BorderBrush = active ? BorderDarkColor : Brushes.Transparent;
+            btn.Foreground = active ? TextColor : MutedColor;
         }
 
         StyleTab(TabTranslatorBtn, tab == ActiveTab.Translator);
         StyleTab(TabGuideBtn, tab == ActiveTab.Guide);
         StyleTab(TabChangelogBtn, tab == ActiveTab.Changelog);
         StyleTab(TabDisclaimerBtn, tab == ActiveTab.Disclaimer);
-
-        if (animate)
-        {
-            UIElement activeView = tab switch
-            {
-                ActiveTab.Guide => GuideView,
-                ActiveTab.Changelog => ChangelogView,
-                ActiveTab.Disclaimer => DisclaimerView,
-                _ => TranslatorView,
-            };
-            AnimateViewIn(activeView);
-        }
 
         if (tab == ActiveTab.Translator)
             CodeInput.Focus();
@@ -823,15 +700,15 @@ public partial class MainWindow : Window
         {
             _savedWidth = Width;
             _savedHeight = Height;
-            SetActiveTab(ActiveTab.Translator, animate: false);
+            SetActiveTab(ActiveTab.Translator);
 
-            NavTabsPanel.Visibility = Visibility.Collapsed;
-            MiniBrandPanel.Visibility = Visibility.Visible;
-            TranslatorHeader.Visibility = Visibility.Collapsed;
-            KeyGrid.Visibility = Visibility.Collapsed;
-            PhoneticStripText.Visibility = Visibility.Collapsed;
-            FooterBar.Visibility = Visibility.Collapsed;
-            FooterRow.Height = new GridLength(0);
+            NavTabsPanel.IsVisible = false;
+            MiniBrandPanel.IsVisible = true;
+            TranslatorHeader.IsVisible = false;
+            KeyGrid.IsVisible = false;
+            PhoneticStripText.IsVisible = false;
+            FooterBar.IsVisible = false;
+            MainLayoutGrid.RowDefinitions[2].Height = new GridLength(0);
             TranslatorView.Margin = new Thickness(12, 10, 12, 10);
 
             MinWidth = 480;
@@ -839,17 +716,17 @@ public partial class MainWindow : Window
             Width = 520;
             Height = 185;
             MiniBtn.Content = "Full";
-            MiniBtn.Foreground = (Brush)FindResource("OkBrush");
+            MiniBtn.Foreground = OkColor;
         }
         else
         {
-            NavTabsPanel.Visibility = Visibility.Visible;
-            MiniBrandPanel.Visibility = Visibility.Collapsed;
-            TranslatorHeader.Visibility = Visibility.Visible;
-            KeyGrid.Visibility = Visibility.Visible;
-            PhoneticStripText.Visibility = Visibility.Visible;
-            FooterBar.Visibility = Visibility.Visible;
-            FooterRow.Height = new GridLength(48);
+            NavTabsPanel.IsVisible = true;
+            MiniBrandPanel.IsVisible = false;
+            TranslatorHeader.IsVisible = true;
+            KeyGrid.IsVisible = true;
+            PhoneticStripText.IsVisible = true;
+            FooterBar.IsVisible = true;
+            MainLayoutGrid.RowDefinitions[2].Height = new GridLength(48);
             TranslatorView.Margin = new Thickness(22, 16, 22, 10);
 
             MinWidth = 665;
@@ -857,7 +734,7 @@ public partial class MainWindow : Window
             Width = Math.Max(_savedWidth, 665);
             Height = Math.Max(_savedHeight, 505);
             MiniBtn.Content = "Mini";
-            MiniBtn.Foreground = (Brush)FindResource("MutedBrush");
+            MiniBtn.Foreground = MutedColor;
         }
 
         CodeInput.Focus();
@@ -869,7 +746,7 @@ public partial class MainWindow : Window
         if (!silentIfUpToDate)
         {
             UpdateStatusText.Text = "Checking...";
-            UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+            UpdateStatusText.Foreground = MutedColor;
         }
 
         var update = await UpdateService.CheckForUpdateAsync(CurrentVersion);
@@ -879,13 +756,13 @@ public partial class MainWindow : Window
         {
             _pendingUpdate = update;
             UpdateStatusText.Text = $"{update.TagName} available";
-            UpdateStatusText.Foreground = (Brush)FindResource("OkBrush");
+            UpdateStatusText.Foreground = OkColor;
             ShowUpdatePrompt(update);
         }
         else if (!silentIfUpToDate)
         {
             UpdateStatusText.Text = "Up to date";
-            UpdateStatusText.Foreground = (Brush)FindResource("MutedBrush");
+            UpdateStatusText.Foreground = MutedColor;
         }
     }
 
@@ -895,151 +772,151 @@ public partial class MainWindow : Window
         UpdateNotesText.Text = string.IsNullOrWhiteSpace(update.Notes)
             ? "A new version is ready to install."
             : update.Notes;
-        UpdateProgressText.Visibility = Visibility.Collapsed;
+        UpdateProgressText.IsVisible = false;
         UpdateProgressText.Text = string.Empty;
         UpdateInstallBtn.IsEnabled = true;
         UpdateLaterBtn.IsEnabled = true;
         UpdateCloseBtn.IsEnabled = true;
-        AnimateModalOpen(UpdateOverlay, UpdateCard);
+        UpdateOverlay.IsVisible = true;
+        UpdateOverlay.Opacity = 1;
     }
 
     private void SetSettingsOverlayVisible(bool visible)
     {
         if (visible)
         {
-            AnimateModalOpen(SettingsOverlay, SettingsCard);
+            SettingsOverlay.IsVisible = true;
+            SettingsOverlay.Opacity = 1;
         }
         else
         {
-            SettingsOverlay.Visibility = Visibility.Collapsed;
-            if (TranslatorView.Visibility == Visibility.Visible)
+            SettingsOverlay.Opacity = 0;
+            SettingsOverlay.IsVisible = false;
+            if (TranslatorView.IsVisible)
                 CodeInput.Focus();
         }
-        SettingsBtn.Foreground = (Brush)FindResource(visible ? "AccentBrush" : "MutedBrush");
-        SettingsBtn.BorderBrush = (Brush)FindResource(visible ? "BorderFocusBrush" : "BorderBrushDark");
+        SettingsBtn.Foreground = visible ? AccentColor : MutedColor;
+        SettingsBtn.BorderBrush = visible ? BorderFocusColor : BorderDarkColor;
     }
 
-    private void CodeInput_TextChanged(object sender, TextChangedEventArgs e)
+    private void CodeInput_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingInput)
             return;
         UpdateOutput();
     }
 
-    private void KeyButton_Click(object sender, RoutedEventArgs e)
+    private void KeyButton_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: CipherEntry entry })
             return;
-        if (CodeInput.Text.Length >= MaxLength)
+
+        string current = CodeInput.Text ?? string.Empty;
+        if (current.Length >= MaxLength)
             return;
 
-        CodeInput.Text = Sanitize(CodeInput.Text + entry.Letter);
-        CodeInput.CaretIndex = CodeInput.Text.Length;
+        CodeInput.Text = Sanitize(current + entry.Letter);
+        CodeInput.CaretIndex = (CodeInput.Text ?? string.Empty).Length;
         Speak(entry.Spoken);
         CodeInput.Focus();
     }
 
-    private void BackBtn_Click(object sender, RoutedEventArgs e)
+    private void BackBtn_Click(object? sender, RoutedEventArgs e)
     {
-        if (CodeInput.Text.Length == 0)
+        string current = CodeInput.Text ?? string.Empty;
+        if (current.Length == 0)
             return;
-        CodeInput.Text = CodeInput.Text[..^1];
-        CodeInput.CaretIndex = CodeInput.Text.Length;
+        CodeInput.Text = current[..^1];
+        CodeInput.CaretIndex = (CodeInput.Text ?? string.Empty).Length;
         CodeInput.Focus();
     }
 
-    private void ClearBtn_Click(object sender, RoutedEventArgs e)
+    private void ClearBtn_Click(object? sender, RoutedEventArgs e)
     {
         CodeInput.Text = string.Empty;
-        _synth?.SpeakAsyncCancelAll();
+        _speech.Cancel();
         CodeInput.Focus();
     }
 
-    private void SpeakCodeBtn_Click(object sender, RoutedEventArgs e)
+    private void SpeakCodeBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (string.IsNullOrEmpty(_currentOutput))
             return;
         string spokenDigits = string.Join(", ", _currentOutput.Select(c => c.ToString()));
-        Speak(spokenDigits, force: true, rateOverride: Math.Min(_settings.Rate, 1));
+        Speak(spokenDigits, force: true, rateOverride: Math.Min(_settings.RateWpm, 180));
     }
 
-    private void CopyBtn_Click(object sender, RoutedEventArgs e) => CopyCurrentOutput();
+    private async void CopyBtn_Click(object? sender, RoutedEventArgs e) => await CopyCurrentOutputAsync();
 
-    private void SlotsGrid_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => CopyCurrentOutput();
+    private async void SlotsGrid_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            await CopyCurrentOutputAsync();
+    }
 
-    private void MiniBtn_Click(object sender, RoutedEventArgs e) => ToggleMiniMode();
+    private void MiniBtn_Click(object? sender, RoutedEventArgs e) => ToggleMiniMode();
 
-    private void OpacityBtn_Click(object sender, RoutedEventArgs e)
+    private void OpacityBtn_Click(object? sender, RoutedEventArgs e)
     {
         _opacityIndex = (_opacityIndex + 1) % OpacitySteps.Length;
         Opacity = OpacitySteps[_opacityIndex];
         OpacityBtn.Content = $"{(int)(Opacity * 100)}%";
-        OpacityBtn.Foreground = (Brush)FindResource(_opacityIndex == 0 ? "MutedBrush" : "AccentBrush");
+        OpacityBtn.Foreground = _opacityIndex == 0 ? MutedColor : AccentColor;
     }
 
-    private void PinBtn_Click(object sender, RoutedEventArgs e)
+    private void PinBtn_Click(object? sender, RoutedEventArgs e)
     {
         Topmost = !Topmost;
         PinBtn.Content = Topmost ? "Pin: On" : "Pin: Off";
-        PinBtn.Foreground = (Brush)FindResource(Topmost ? "OkBrush" : "MutedBrush");
-        PinBtn.BorderBrush = Topmost
-            ? new SolidColorBrush(Color.FromArgb(0x70, 0x5E, 0xEA, 0xD4))
-            : (Brush)FindResource("BorderBrushDark");
+        PinBtn.Foreground = Topmost ? OkColor : MutedColor;
+        PinBtn.BorderBrush = Topmost ? OkBorderColor : BorderDarkColor;
     }
 
-    private void SoundBtn_Click(object sender, RoutedEventArgs e)
+    private void SoundBtn_Click(object? sender, RoutedEventArgs e)
     {
         _settings.SoundEnabled = !_settings.SoundEnabled;
         if (!_settings.SoundEnabled)
-            _synth?.SpeakAsyncCancelAll();
+            _speech.Cancel();
         UpdateSoundButtonUi();
         SaveSettings();
     }
 
-    private void SettingsBtn_Click(object sender, RoutedEventArgs e) =>
-        SetSettingsOverlayVisible(SettingsOverlay.Visibility != Visibility.Visible);
+    private void SettingsBtn_Click(object? sender, RoutedEventArgs e) =>
+        SetSettingsOverlayVisible(!SettingsOverlay.IsVisible);
 
-    private void SettingsCloseBtn_Click(object sender, RoutedEventArgs e) => SetSettingsOverlayVisible(false);
+    private void SettingsCloseBtn_Click(object? sender, RoutedEventArgs e) =>
+        SetSettingsOverlayVisible(false);
 
-    private void SettingsOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => SetSettingsOverlayVisible(false);
+    private void SettingsOverlay_PointerPressed(object? sender, PointerPressedEventArgs e) =>
+        SetSettingsOverlayVisible(false);
 
-    private void SettingsCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+    private void SettingsCard_PointerPressed(object? sender, PointerPressedEventArgs e) =>
+        e.Handled = true;
 
-    private void VoiceCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void VoiceCombo_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (!_isInitialized || _isSyncingSettingsUi)
             return;
+
         if (VoiceCombo.SelectedItem is string voiceName)
         {
             _settings.VoiceName = voiceName;
-            ApplyVoiceSettings();
             SaveSettings();
         }
     }
 
-    private void RateSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void RateSlider_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (!_isInitialized || _isSyncingSettingsUi)
             return;
+
         int rate = (int)Math.Round(e.NewValue);
-        _settings.Rate = rate;
-        RateValueText.Text = FormatRate(rate);
-        ApplyVoiceSettings();
+        _settings.RateWpm = rate;
+        RateValueText.Text = rate.ToString();
         SaveSettings();
     }
 
-    private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!_isInitialized || _isSyncingSettingsUi)
-            return;
-        int volume = (int)Math.Round(e.NewValue);
-        _settings.Volume = volume;
-        VolumeValueText.Text = $"{volume}%";
-        ApplyVoiceSettings();
-        SaveSettings();
-    }
-
-    private void AutoCopyCheck_Changed(object sender, RoutedEventArgs e)
+    private void AutoCopyCheck_Changed(object? sender, RoutedEventArgs e)
     {
         if (!_isInitialized || _isSyncingSettingsUi)
             return;
@@ -1047,7 +924,7 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
-    private void SnowCheck_Changed(object sender, RoutedEventArgs e)
+    private void SnowCheck_Changed(object? sender, RoutedEventArgs e)
     {
         if (!_isInitialized || _isSyncingSettingsUi)
             return;
@@ -1056,23 +933,22 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
-    private void TestVoiceBtn_Click(object sender, RoutedEventArgs e) =>
+    private void TestVoiceBtn_Click(object? sender, RoutedEventArgs e) =>
         Speak("Alpha, Imminent, Juliet", force: true);
 
-    private void ResetVoiceBtn_Click(object sender, RoutedEventArgs e)
+    private void ResetVoiceBtn_Click(object? sender, RoutedEventArgs e)
     {
-        _settings.VoiceName = _installedVoices.FirstOrDefault();
-        _settings.Rate = DefaultRate;
-        _settings.Volume = DefaultVolume;
+        _settings.VoiceName = _installedVoices.FirstOrDefault(v =>
+            v.Equals("Samantha", StringComparison.OrdinalIgnoreCase)) ?? _installedVoices.FirstOrDefault();
+        _settings.RateWpm = DefaultRateWpm;
         _settings.AutoCopy = false;
         _settings.SnowEnabled = true;
         InitSettingsUi();
-        ApplyVoiceSettings();
         UpdateSnowVisibility();
         SaveSettings();
     }
 
-    private void StepCheck_Changed(object sender, RoutedEventArgs e)
+    private void StepCheck_Changed(object? sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox cb || cb.Tag is not string stepNum)
             return;
@@ -1093,57 +969,63 @@ public partial class MainWindow : Window
             return;
 
         bool done = cb.IsChecked == true;
-        card.BeginAnimation(OpacityProperty, new DoubleAnimation(done ? 0.52 : 1.0, TimeSpan.FromMilliseconds(160)) { EasingFunction = SmoothEase });
-        card.BorderBrush = done
-            ? new SolidColorBrush(Color.FromArgb(0x66, 0x5E, 0xEA, 0xD4))
-            : (Brush)FindResource("BorderBrushDark");
+        card.Opacity = done ? 0.52 : 1.0;
+        card.BorderBrush = done ? OkBorderColor : BorderDarkColor;
     }
 
-    private void ResetChecklistBtn_Click(object sender, RoutedEventArgs e)
+    private void ResetChecklistBtn_Click(object? sender, RoutedEventArgs e)
     {
         foreach (var cb in new[] { StepCheck1, StepCheck2, StepCheck3, StepCheck4, StepCheck5, StepCheck6, StepCheck7 })
             cb.IsChecked = false;
         ShowToast("Checklist reset");
     }
 
-    private void CopyHandleLink_Click(object sender, RoutedEventArgs e)
+    private async void CopyHandleBtn_Click(object? sender, RoutedEventArgs e)
     {
-        Clipboard.SetText("@1nter");
-        ShowToast("Copied @1nter");
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync("@1nter");
+            ShowToast("Copied @1nter");
+        }
     }
 
-    private void TabTranslatorBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Translator);
+    private void TabTranslatorBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Translator);
 
-    private void TabGuideBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Guide);
+    private void TabGuideBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Guide);
 
-    private void TabChangelogBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Changelog);
+    private void TabChangelogBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Changelog);
 
-    private void TabDisclaimerBtn_Click(object sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Disclaimer);
+    private void TabDisclaimerBtn_Click(object? sender, RoutedEventArgs e) => SetActiveTab(ActiveTab.Disclaimer);
 
-    private async void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e) =>
+    private async void CheckUpdatesBtn_Click(object? sender, RoutedEventArgs e) =>
         await CheckForUpdatesAsync(silentIfUpToDate: false);
 
-    private void UpdateLaterBtn_Click(object sender, RoutedEventArgs e)
+    private void UpdateLaterBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (_isDownloadingUpdate)
             return;
-        UpdateOverlay.Visibility = Visibility.Collapsed;
+        UpdateOverlay.Opacity = 0;
+        UpdateOverlay.IsVisible = false;
     }
 
-    private void UpdateOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void UpdateOverlay_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!_isDownloadingUpdate)
-            UpdateOverlay.Visibility = Visibility.Collapsed;
+        {
+            UpdateOverlay.Opacity = 0;
+            UpdateOverlay.IsVisible = false;
+        }
     }
 
-    private void UpdateCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+    private void UpdateCard_PointerPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
 
-    private void UpdateOpenGithubBtn_Click(object sender, RoutedEventArgs e)
+    private async void UpdateOpenGithubBtn_Click(object? sender, RoutedEventArgs e)
     {
         string url = _pendingUpdate?.ReleaseUrl ?? "https://github.com/Komiynthoni/mayhem-tools/releases";
         try
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
+                await launcher.LaunchUriAsync(new Uri(url));
         }
         catch
         {
@@ -1151,7 +1033,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void UpdateInstallBtn_Click(object sender, RoutedEventArgs e)
+    private async void UpdateInstallBtn_Click(object? sender, RoutedEventArgs e)
     {
         if (_pendingUpdate is null || _isDownloadingUpdate)
             return;
@@ -1160,9 +1042,9 @@ public partial class MainWindow : Window
         UpdateInstallBtn.IsEnabled = false;
         UpdateLaterBtn.IsEnabled = false;
         UpdateCloseBtn.IsEnabled = false;
-        UpdateProgressText.Foreground = (Brush)FindResource("OkBrush");
+        UpdateProgressText.Foreground = OkColor;
         UpdateProgressText.Text = "Downloading update... 0%";
-        UpdateProgressText.Visibility = Visibility.Visible;
+        UpdateProgressText.IsVisible = true;
 
         var progress = new Progress<int>(pct =>
         {
@@ -1182,32 +1064,32 @@ public partial class MainWindow : Window
             UpdateInstallBtn.IsEnabled = true;
             UpdateLaterBtn.IsEnabled = true;
             UpdateCloseBtn.IsEnabled = true;
-            UpdateProgressText.Foreground = (Brush)FindResource("DangerBrush");
+            UpdateProgressText.Foreground = DangerColor;
             UpdateProgressText.Text = "Download failed. Try opening GitHub instead.";
         }
     }
 
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.ChangedButton == MouseButton.Left)
-            DragMove();
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            BeginMoveDrag(e);
     }
 
-    private void MinimizeBtn_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void MinimizeBtn_Click(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
-    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
+    private void CloseBtn_Click(object? sender, RoutedEventArgs e) => Close();
 
-    private void GitHubLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    private async void GitHubLink_Click(object? sender, RoutedEventArgs e)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
+                await launcher.LaunchUriAsync(new Uri("https://github.com/Komiynthoni/mayhem-tools"));
         }
         catch
         {
             // Ignore browser launch errors
         }
-        e.Handled = true;
     }
 
     private bool TryTriggerCodeEasterEgg(string clean)
@@ -1216,35 +1098,35 @@ public partial class MainWindow : Window
         {
             case "AIFFFBEGD":
                 ShowToast("SCP-079: Ascension protocol accepted.");
-                Speak("Ascension protocol accepted.", force: false);
+                Speak("Ascension protocol accepted.");
                 return true;
 
             case "AHJAHJAHJ":
                 TintSlots(Color.FromRgb(0x22, 0xC5, 0x5E));
                 ShowToast("SCP-079: ACCESS GRANTED (Tier-5)");
-                Speak("Access granted. Welcome, Tier 5.", force: false);
+                Speak("Access granted. Welcome, Tier 5.");
                 return true;
 
             case "BHDBHDBHD":
                 ShowToast("SCP-173: Don't blink.");
-                Speak("Don't blink.", force: false);
+                Speak("Don't blink.");
                 return true;
 
             case "AJGAJGAJG":
                 ShowToast("SCP-096: Four pixels.");
-                Speak("Four pixels.", force: false);
+                Speak("Four pixels.");
                 return true;
 
             case "AAAAAAAAA":
                 TintSlots(Color.FromRgb(0xF8, 0x71, 0x71));
-                TranslatorCard.BorderBrush = (Brush)FindResource("DangerBrush");
+                TranslatorCard.BorderBrush = DangerColor;
                 ShowToast("Alpha Warhead armed. Good luck.");
-                Speak("Alpha warhead detonation sequence engaged.", force: false);
+                Speak("Alpha warhead detonation sequence engaged.");
                 return true;
 
             case "IIIIIIIII":
                 ShowToast("IMMINENT. IMMINENT. IMMINENT.");
-                Speak("Imminent. Imminent. Imminent.", force: false);
+                Speak("Imminent. Imminent. Imminent.");
                 return true;
 
             default:
@@ -1263,8 +1145,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void HeaderIconText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void HeaderIconText_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
         _snowClicks++;
         if (_snowClicks < 5)
             return;
@@ -1279,11 +1164,14 @@ public partial class MainWindow : Window
         }
         InitSnow();
         ShowToast(_blizzardMode ? "❄ Blizzard Mode activated" : "Blizzard Mode off");
-        Speak(_blizzardMode ? "Blizzard mode activated." : "Blizzard mode off.", force: false);
+        Speak(_blizzardMode ? "Blizzard mode activated." : "Blizzard mode off.");
     }
 
-    private void VersionText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void VersionText_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
         _versionClicks++;
         if (_versionClicks < 5)
             return;
@@ -1298,21 +1186,21 @@ public partial class MainWindow : Window
         _breachMode = !_breachMode;
         if (_breachMode)
         {
-            TranslatorCard.BorderBrush = (Brush)FindResource("DangerBrush");
+            TranslatorCard.BorderBrush = DangerColor;
             TintSlots(Color.FromRgb(0xF8, 0x71, 0x71));
             ShowToast("CONTAINMENT BREACH MODE");
-            Speak("Containment breach detected.", force: false);
+            Speak("Containment breach detected.");
         }
         else
         {
             UpdateOutput();
             ShowToast("Containment restored");
-            Speak("Containment restored.", force: false);
+            Speak("Containment restored.");
         }
         InitSnow();
     }
 
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    private void Window_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == KonamiSequence[_konamiProgress])
         {
@@ -1333,25 +1221,28 @@ public partial class MainWindow : Window
         if (e.Key != Key.Escape)
             return;
 
-        if (UpdateOverlay.Visibility == Visibility.Visible)
+        if (UpdateOverlay.IsVisible)
         {
             if (!_isDownloadingUpdate)
-                UpdateOverlay.Visibility = Visibility.Collapsed;
+            {
+                UpdateOverlay.Opacity = 0;
+                UpdateOverlay.IsVisible = false;
+            }
             e.Handled = true;
             return;
         }
 
-        if (SettingsOverlay.Visibility == Visibility.Visible)
+        if (SettingsOverlay.IsVisible)
         {
             SetSettingsOverlayVisible(false);
             e.Handled = true;
             return;
         }
 
-        if (TranslatorView.Visibility == Visibility.Visible)
+        if (TranslatorView.IsVisible)
         {
             CodeInput.Text = string.Empty;
-            _synth?.SpeakAsyncCancelAll();
+            _speech.Cancel();
             CodeInput.Focus();
         }
     }

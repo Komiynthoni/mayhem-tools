@@ -1,9 +1,9 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 
-namespace MayhemTranslatorMac;
+namespace IntersToolsDesktop;
 
 internal sealed record UpdateInfo(
     string TagName,
@@ -21,7 +21,7 @@ internal static class UpdateService
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("MayhemTranslator-macOS");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("IntersTools-Windows");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
@@ -49,6 +49,9 @@ internal static class UpdateService
                     continue;
 
                 string tag = release.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() ?? "" : "";
+                if (tag.Contains("macos", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 if (!TryParseTagVersion(tag, out var version) || version <= currentVersion)
                     continue;
 
@@ -58,8 +61,7 @@ internal static class UpdateService
                     foreach (var asset in assetsProp.EnumerateArray())
                     {
                         string name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                        if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
-                            name.Contains("mac", StringComparison.OrdinalIgnoreCase))
+                        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                         {
                             downloadUrl = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
                             break;
@@ -92,26 +94,22 @@ internal static class UpdateService
 
     public static async Task DownloadAndInstallAsync(UpdateInfo update, IProgress<int>? progress = null)
     {
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-            throw new PlatformNotSupportedException("Self-update is only supported on macOS.");
+        string? currentExe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(currentExe) || !currentExe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Cannot locate current executable path.");
 
-        string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"MayhemUpdate-{update.TagName}");
-        string zipPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"MayhemTranslator-{update.TagName}.zip");
-        string scriptPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mayhem_apply_update.sh");
-
-        if (Directory.Exists(tempDir))
-            Directory.Delete(tempDir, recursive: true);
-        Directory.CreateDirectory(tempDir);
+        string tempExe = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"IntersTools-{update.TagName}.exe");
+        string scriptPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "interstools_apply_update.cmd");
 
         using (var downloadClient = new HttpClient { Timeout = TimeSpan.FromMinutes(3) })
         {
-            downloadClient.DefaultRequestHeaders.UserAgent.ParseAdd("MayhemTranslator-macOS");
+            downloadClient.DefaultRequestHeaders.UserAgent.ParseAdd("IntersTools-Windows");
             using var resp = await downloadClient.GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead);
             resp.EnsureSuccessStatusCode();
 
             long? totalBytes = resp.Content.Headers.ContentLength;
             await using var input = await resp.Content.ReadAsStreamAsync();
-            await using var output = File.Create(zipPath);
+            await using var output = File.Create(tempExe);
 
             var buffer = new byte[81920];
             long received = 0;
@@ -127,76 +125,28 @@ internal static class UpdateService
 
         progress?.Report(100);
 
-        // Extract with macOS ditto to preserve bundle metadata/permissions
-        using (var unzip = Process.Start(new ProcessStartInfo
+        string script = $"""
+            @echo off
+            timeout /t 2 /nobreak >nul
+            :retry
+            move /y "{tempExe}" "{currentExe}" >nul 2>&1
+            if errorlevel 1 (
+                timeout /t 1 /nobreak >nul
+                goto retry
+            )
+            start "" "{currentExe}"
+            del "%~f0"
+            """;
+
+        await File.WriteAllTextAsync(scriptPath, script);
+
+        Process.Start(new ProcessStartInfo
         {
-            FileName = "/usr/bin/ditto",
-            ArgumentList = { "-x", "-k", zipPath, tempDir },
-            UseShellExecute = false,
+            FileName = "cmd.exe",
+            Arguments = $"/c \"{scriptPath}\"",
             CreateNoWindow = true,
-        }))
-        {
-            if (unzip is not null)
-                await unzip.WaitForExitAsync();
-        }
-
-        string extractedApp = System.IO.Path.Combine(tempDir, "MayhemTranslator.app");
-        string? currentBundle = FindEnclosingAppBundle(Environment.ProcessPath);
-
-        if (!string.IsNullOrEmpty(currentBundle) && Directory.Exists(extractedApp))
-        {
-            string escapedCurrent = currentBundle.Replace("'", "'\\''");
-            string escapedNew = extractedApp.Replace("'", "'\\''");
-            string escapedZip = zipPath.Replace("'", "'\\''");
-            string escapedTemp = tempDir.Replace("'", "'\\''");
-
-            string script = $"""
-                #!/bin/sh
-                sleep 2
-                rm -rf '{escapedCurrent}'
-                mv '{escapedNew}' '{escapedCurrent}'
-                xattr -cr '{escapedCurrent}' 2>/dev/null || true
-                rm -f '{escapedZip}'
-                rm -rf '{escapedTemp}'
-                open '{escapedCurrent}'
-                rm -f "$0"
-                """;
-
-            await File.WriteAllTextAsync(scriptPath, script);
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "/bin/sh",
-                ArgumentList = { scriptPath },
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            });
-        }
-        else
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "/usr/bin/open",
-                ArgumentList = { tempDir },
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            });
-        }
-    }
-
-    private static string? FindEnclosingAppBundle(string? exePath)
-    {
-        if (string.IsNullOrEmpty(exePath))
-            return null;
-
-        var dir = Directory.GetParent(exePath);
-        while (dir is not null)
-        {
-            if (dir.Name.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-        return null;
+            UseShellExecute = false,
+        });
     }
 
     private static bool TryParseTagVersion(string tag, out Version version)

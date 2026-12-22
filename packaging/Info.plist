@@ -7,15 +7,15 @@
   <key>CFBundleDisplayName</key>
   <string>Inter's Tools</string>
   <key>CFBundleIdentifier</key>
-  <string>com.komiynthoni.mayhemtranslator</string>
+  <string>com.komiynthoni.interstools</string>
   <key>CFBundleVersion</key>
-  <string>1.12.0</string>
+  <string>1.13.0</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.12</string>
+  <string>1.13</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleExecutable</key>
-  <string>MayhemTranslator</string>
+  <string>IntersTools</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>LSMinimumSystemVersion</key>

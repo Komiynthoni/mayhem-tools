@@ -1,3 +1,6 @@
+## v1.13 (Dec 21, 2026)
+- Renamed the project, executables, and releases to Inter's Tools
+
 ## v1.12 (Dec 21, 2026)
 - Reworded Step 3 computer spawn note to be clearer
 

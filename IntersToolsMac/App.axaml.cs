@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
-namespace MayhemTranslatorMac;
+namespace IntersToolsMac;
 
 public partial class App : Application
 {

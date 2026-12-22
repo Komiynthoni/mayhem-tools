@@ -1,1 +1,3 @@
-a lightweight C# application for dr brights facility's mayhem game mode that supports Apple Silicon & Windows!
+# Inter's Tools
+
+A lightweight C# application for Dr. Bright's Facility's Mayhem game mode that supports Apple Silicon & Windows!
