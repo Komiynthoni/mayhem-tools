@@ -3,10 +3,10 @@
         x:Class="IntersToolsMac.MainWindow"
         Title="Inter's Tools"
         Icon="/Assets/appicon.ico"
-        Width="700"
-        Height="545"
-        MinWidth="665"
-        MinHeight="505"
+        Width="750"
+        Height="595"
+        MinWidth="710"
+        MinHeight="550"
         WindowStartupLocation="CenterScreen"
         SystemDecorations="None"
         TransparencyLevelHint="Transparent"
@@ -127,14 +127,15 @@
                                        VerticalAlignment="Center" />
                             <TextBlock Text="SCP-079 Ascension Translator"
                                        Foreground="{StaticResource TextBrush}"
-                                       FontSize="19"
+                                       FontSize="20.5"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="CounterText"
                                    Text="0 / 9"
                                    FontFamily="SF Mono, Menlo, Consolas, monospace"
-                                   FontSize="13"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
                                    Foreground="{StaticResource MutedBrush}"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center" />
@@ -147,9 +148,9 @@
                             BorderBrush="{StaticResource BorderBrushDark}"
                             BorderThickness="1"
                             CornerRadius="10"
-                            Padding="14"
-                            Margin="0,0,0,12">
-                        <StackPanel Spacing="10">
+                            Padding="16"
+                            Margin="0,0,0,14">
+                        <StackPanel Spacing="12">
                             <Grid ColumnDefinitions="*,6,Auto,6,Auto">
                                 <TextBox x:Name="CodeInput"
                                          Grid.Column="0"
@@ -163,14 +164,17 @@
                                         Content="⌫"
                                         ToolTip.Tip="Backspace"
                                         Classes="dark"
-                                        Width="40"
+                                        FontSize="15"
+                                        Width="44"
                                         IsEnabled="False"
                                         Click="BackBtn_Click" />
 
                                 <Button Grid.Column="4"
                                         Content="Clear"
                                         Classes="dark"
-                                        Width="68"
+                                        FontSize="13.5"
+                                        FontWeight="SemiBold"
+                                        Width="74"
                                         Click="ClearBtn_Click" />
                             </Grid>
 
@@ -187,7 +191,8 @@
                                         Content="▶"
                                         ToolTip.Tip="Read digits aloud"
                                         Classes="dark"
-                                        Width="40"
+                                        FontSize="14"
+                                        Width="44"
                                         IsEnabled="False"
                                         Click="SpeakCodeBtn_Click" />
 
@@ -195,16 +200,18 @@
                                         Grid.Column="4"
                                         Content="Copy"
                                         Classes="primary"
-                                        Width="68"
+                                        FontSize="13.5"
+                                        Width="74"
                                         IsEnabled="False"
                                         Click="CopyBtn_Click" />
                             </Grid>
 
                             <TextBlock x:Name="PhoneticStripText"
-                                       Text="Type or tap letters A–J"
-                                       FontSize="12"
-                                       Foreground="{StaticResource DimBrush}"
-                                       TextTrimming="CharacterEllipsis" />
+                                       Text="Type A–J or click a word below"
+                                       FontSize="14"
+                                       FontWeight="Medium"
+                                       Foreground="#7BA9B8"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
@@ -412,6 +419,17 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
                             <StackPanel Spacing="3">
                                 <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.14" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 24, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" TextWrapping="Wrap">• Updated word buttons to show full NATO names in larger, clearer text instead of single letters</TextBlock>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" TextWrapping="Wrap">• Enlarged the input box, digit slots, and phonetic readout for better readability</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
                                     <TextBlock Text="v1.13" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 21, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -600,7 +618,7 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.13 · Apple Silicon · Last updated Dec 21, 2026"
+                                   Text="v1.14 · Apple Silicon · Last updated Dec 24, 2026"
                                    FontFamily="SF Mono, Menlo, Consolas, monospace"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"

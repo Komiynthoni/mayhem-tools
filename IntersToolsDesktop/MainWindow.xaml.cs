@@ -17,9 +17,9 @@ namespace IntersToolsDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.13";
-    private const string LastUpdated = "Dec 21, 2026 · 11:18 PM EST";
-    private static readonly Version CurrentVersion = new(1, 13);
+    private const string AppVersion = "v1.14";
+    private const string LastUpdated = "Dec 24, 2026 · 9:10 PM EST";
+    private static readonly Version CurrentVersion = new(1, 14);
     private const int DefaultRate = 2;
     private const int DefaultVolume = 100;
 
@@ -408,8 +408,8 @@ public partial class MainWindow : Window
             {
                 Text = "·",
                 FontFamily = new FontFamily("Consolas"),
-                FontSize = 19,
-                FontWeight = FontWeights.SemiBold,
+                FontSize = 24,
+                FontWeight = FontWeights.Bold,
                 Foreground = (Brush)FindResource("DimBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -421,7 +421,7 @@ public partial class MainWindow : Window
 
             var border = new Border
             {
-                Height = 44,
+                Height = 52,
                 Margin = new Thickness(i == 0 ? 0 : 2.5, 0, i == MaxLength - 1 ? 0 : 2.5, 0),
                 Background = (Brush)FindResource("BgBrush"),
                 BorderBrush = (Brush)FindResource("BorderBrushDark"),
@@ -445,39 +445,34 @@ public partial class MainWindow : Window
 
         foreach (var entry in KeyTable)
         {
-            var topGrid = new Grid();
-            topGrid.Children.Add(new TextBlock
+            var content = new StackPanel
             {
-                Text = entry.Letter.ToString(),
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("TextBrush"),
-                HorizontalAlignment = HorizontalAlignment.Left,
-            });
-            topGrid.Children.Add(new TextBlock
-            {
-                Text = entry.Digit.ToString(),
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 14,
-                Foreground = (Brush)FindResource("AccentBrush"),
-                HorizontalAlignment = HorizontalAlignment.Right,
-            });
-
-            var content = new StackPanel();
-            content.Children.Add(topGrid);
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
             content.Children.Add(new TextBlock
             {
                 Text = entry.Word,
-                FontSize = 11.5,
-                Foreground = (Brush)FindResource("MutedBrush"),
-                Margin = new Thickness(0, 2, 0, 0),
+                FontSize = 16.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("TextBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = entry.Digit.ToString(),
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 18,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("AccentBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 4, 0, 0),
             });
 
             var btn = new Button
             {
                 Style = (Style)FindResource("KeyCardButton"),
-                Margin = new Thickness(3.5),
+                Margin = new Thickness(4),
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new ScaleTransform(1, 1),
                 Content = content,
@@ -500,16 +495,17 @@ public partial class MainWindow : Window
             row.Children.Add(new TextBlock
             {
                 Text = entry.Word,
-                FontSize = 12,
-                Foreground = (Brush)FindResource("MutedBrush"),
+                FontSize = 13.5,
+                FontWeight = FontWeights.Medium,
+                Foreground = (Brush)FindResource("TextBrush"),
                 HorizontalAlignment = HorizontalAlignment.Left,
             });
             row.Children.Add(new TextBlock
             {
                 Text = entry.Digit.ToString(),
                 FontFamily = new FontFamily("Consolas"),
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
+                FontSize = 14,
+                FontWeight = FontWeights.Bold,
                 Foreground = (Brush)FindResource("AccentBrush"),
                 HorizontalAlignment = HorizontalAlignment.Right,
             });
@@ -520,7 +516,7 @@ public partial class MainWindow : Window
                 BorderBrush = (Brush)FindResource("BorderBrushDark"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(9, 5, 9, 5),
+                Padding = new Thickness(10, 6, 10, 6),
                 Margin = new Thickness(3),
                 Child = row,
             });
@@ -727,12 +723,12 @@ public partial class MainWindow : Window
         if (words.Count > 0)
         {
             PhoneticStripText.Text = string.Join(" · ", words);
-            PhoneticStripText.Foreground = (Brush)FindResource("MutedBrush");
+            PhoneticStripText.Foreground = (Brush)FindResource("TextBrush");
         }
         else
         {
-            PhoneticStripText.Text = "Type or tap letters A–J";
-            PhoneticStripText.Foreground = dimBrush;
+            PhoneticStripText.Text = "Type A–J or click a word below";
+            PhoneticStripText.Foreground = (Brush)FindResource("MutedBrush");
         }
 
         CopyBtn.IsEnabled = _currentOutput.Length > 0;
@@ -834,10 +830,10 @@ public partial class MainWindow : Window
             FooterRow.Height = new GridLength(0);
             TranslatorView.Margin = new Thickness(12, 10, 12, 10);
 
-            MinWidth = 480;
-            MinHeight = 175;
-            Width = 520;
-            Height = 185;
+            MinWidth = 510;
+            MinHeight = 195;
+            Width = 550;
+            Height = 205;
             MiniBtn.Content = "Full";
             MiniBtn.Foreground = (Brush)FindResource("OkBrush");
         }
@@ -852,10 +848,10 @@ public partial class MainWindow : Window
             FooterRow.Height = new GridLength(48);
             TranslatorView.Margin = new Thickness(22, 16, 22, 10);
 
-            MinWidth = 665;
-            MinHeight = 505;
-            Width = Math.Max(_savedWidth, 665);
-            Height = Math.Max(_savedHeight, 505);
+            MinWidth = 710;
+            MinHeight = 550;
+            Width = Math.Max(_savedWidth, 710);
+            Height = Math.Max(_savedHeight, 550);
             MiniBtn.Content = "Mini";
             MiniBtn.Foreground = (Brush)FindResource("MutedBrush");
         }

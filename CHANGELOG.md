@@ -1,3 +1,7 @@
+## v1.14 (Dec 24, 2026)
+- Updated word buttons to show full NATO names in larger, clearer text instead of single letters
+- Enlarged the input box, digit slots, and phonetic readout for better readability
+
 ## v1.13 (Dec 21, 2026)
 - Renamed the project, executables, and releases to Inter's Tools
 

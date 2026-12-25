@@ -15,9 +15,9 @@ namespace IntersToolsMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.13";
-    private const string LastUpdated = "Dec 21, 2026 · 11:18 PM EST";
-    private static readonly Version CurrentVersion = new(1, 13);
+    private const string AppVersion = "v1.14";
+    private const string LastUpdated = "Dec 24, 2026 · 9:10 PM EST";
+    private static readonly Version CurrentVersion = new(1, 14);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -378,8 +378,8 @@ public partial class MainWindow : Window
             {
                 Text = "·",
                 FontFamily = MonoFont,
-                FontSize = 19,
-                FontWeight = FontWeight.SemiBold,
+                FontSize = 24,
+                FontWeight = FontWeight.Bold,
                 Foreground = DimColor,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -387,7 +387,7 @@ public partial class MainWindow : Window
 
             var border = new Border
             {
-                Height = 44,
+                Height = 52,
                 Margin = new Thickness(i == 0 ? 0 : 2.5, 0, i == MaxLength - 1 ? 0 : 2.5, 0),
                 Background = BgColor,
                 BorderBrush = BorderDarkColor,
@@ -410,37 +410,33 @@ public partial class MainWindow : Window
 
         foreach (var entry in KeyTable)
         {
-            var topGrid = new Grid();
-            topGrid.Children.Add(new TextBlock
+            var content = new StackPanel
             {
-                Text = entry.Letter.ToString(),
-                FontFamily = MonoFont,
-                FontSize = 14,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = TextColor,
-                HorizontalAlignment = HorizontalAlignment.Left,
-            });
-            topGrid.Children.Add(new TextBlock
-            {
-                Text = entry.Digit.ToString(),
-                FontFamily = MonoFont,
-                FontSize = 14,
-                Foreground = AccentColor,
-                HorizontalAlignment = HorizontalAlignment.Right,
-            });
-
-            var content = new StackPanel { Spacing = 2 };
-            content.Children.Add(topGrid);
+                Spacing = 4,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
             content.Children.Add(new TextBlock
             {
                 Text = entry.Word,
-                FontSize = 11.5,
-                Foreground = MutedColor,
+                FontSize = 16.5,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = TextColor,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = entry.Digit.ToString(),
+                FontFamily = MonoFont,
+                FontSize = 18,
+                FontWeight = FontWeight.Bold,
+                Foreground = AccentColor,
+                HorizontalAlignment = HorizontalAlignment.Center,
             });
 
             var btn = new Button
             {
-                Margin = new Thickness(3.5),
+                Margin = new Thickness(4),
                 Content = content,
                 Tag = entry,
             };
@@ -462,16 +458,17 @@ public partial class MainWindow : Window
             row.Children.Add(new TextBlock
             {
                 Text = entry.Word,
-                FontSize = 12,
-                Foreground = MutedColor,
+                FontSize = 13.5,
+                FontWeight = FontWeight.Medium,
+                Foreground = TextColor,
                 HorizontalAlignment = HorizontalAlignment.Left,
             });
             row.Children.Add(new TextBlock
             {
                 Text = entry.Digit.ToString(),
                 FontFamily = MonoFont,
-                FontSize = 12,
-                FontWeight = FontWeight.SemiBold,
+                FontSize = 14,
+                FontWeight = FontWeight.Bold,
                 Foreground = AccentColor,
                 HorizontalAlignment = HorizontalAlignment.Right,
             });
@@ -482,7 +479,7 @@ public partial class MainWindow : Window
                 BorderBrush = BorderDarkColor,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(9, 5, 9, 5),
+                Padding = new Thickness(10, 6, 10, 6),
                 Margin = new Thickness(3),
                 Child = row,
             });
@@ -612,12 +609,12 @@ public partial class MainWindow : Window
         if (words.Count > 0)
         {
             PhoneticStripText.Text = string.Join(" · ", words);
-            PhoneticStripText.Foreground = MutedColor;
+            PhoneticStripText.Foreground = TextColor;
         }
         else
         {
-            PhoneticStripText.Text = "Type or tap letters A–J";
-            PhoneticStripText.Foreground = DimColor;
+            PhoneticStripText.Text = "Type A–J or click a word below";
+            PhoneticStripText.Foreground = MutedColor;
         }
 
         CopyBtn.IsEnabled = _currentOutput.Length > 0;
@@ -711,10 +708,10 @@ public partial class MainWindow : Window
             MainLayoutGrid.RowDefinitions[2].Height = new GridLength(0);
             TranslatorView.Margin = new Thickness(12, 10, 12, 10);
 
-            MinWidth = 480;
-            MinHeight = 175;
-            Width = 520;
-            Height = 185;
+            MinWidth = 510;
+            MinHeight = 195;
+            Width = 550;
+            Height = 205;
             MiniBtn.Content = "Full";
             MiniBtn.Foreground = OkColor;
         }
@@ -729,10 +726,10 @@ public partial class MainWindow : Window
             MainLayoutGrid.RowDefinitions[2].Height = new GridLength(48);
             TranslatorView.Margin = new Thickness(22, 16, 22, 10);
 
-            MinWidth = 665;
-            MinHeight = 505;
-            Width = Math.Max(_savedWidth, 665);
-            Height = Math.Max(_savedHeight, 505);
+            MinWidth = 710;
+            MinHeight = 550;
+            Width = Math.Max(_savedWidth, 710);
+            Height = Math.Max(_savedHeight, 550);
             MiniBtn.Content = "Mini";
             MiniBtn.Foreground = MutedColor;
         }
