@@ -1,3 +1,7 @@
+## v1.15 (Dec 24, 2026)
+- Added Windows OneCore voice support (unlocks Microsoft Mark and extra Windows Speech voice packs) plus a More Voices button and Refresh in Settings
+- Defaulted Sound to Off for new installs while keeping existing users' saved settings on update
+
 ## v1.14 (Dec 24, 2026)
 - Updated word buttons to show full NATO names in larger, clearer text instead of single letters
 - Enlarged the input box, digit slots, and phonetic readout for better readability

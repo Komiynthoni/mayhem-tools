@@ -85,7 +85,7 @@
                                     Classes="pill"
                                     Click="PinBtn_Click" />
                             <Button x:Name="SoundBtn"
-                                    Content="Sound: On"
+                                    Content="Sound: Off"
                                     Classes="pill"
                                     Click="SoundBtn_Click" />
                             <Button x:Name="SettingsBtn"
@@ -419,6 +419,17 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
                             <StackPanel Spacing="3">
                                 <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="v1.15" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 24, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" TextWrapping="Wrap">• Added Windows OneCore voice support (Microsoft Mark + Windows Speech packs) and a More Voices button in Settings</TextBlock>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" TextWrapping="Wrap">• Defaulted Sound to Off on new installs (existing installs keep their saved setting)</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11">
+                            <StackPanel Spacing="3">
+                                <Grid Margin="0,0,0,3">
                                     <TextBlock Text="v1.14" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 24, 2026" FontFamily="SF Mono, Menlo, Consolas, monospace" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -618,7 +629,7 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.14 · Apple Silicon · Last updated Dec 24, 2026"
+                                   Text="v1.15 · Apple Silicon · Last updated Dec 24, 2026"
                                    FontFamily="SF Mono, Menlo, Consolas, monospace"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"

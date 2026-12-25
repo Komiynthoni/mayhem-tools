@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>IntersTools</AssemblyName>
     <RootNamespace>IntersToolsMac</RootNamespace>
-    <Version>1.14.0</Version>
+    <Version>1.15.0</Version>
     <Product>Inter's Tools</Product>
     <AssemblyTitle>Inter's Tools</AssemblyTitle>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>

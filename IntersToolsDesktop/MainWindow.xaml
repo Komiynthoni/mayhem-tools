@@ -103,7 +103,7 @@
                                     Click="PinBtn_Click"
                                     Margin="0,0,5,0" />
                             <Button x:Name="SoundBtn"
-                                    Content="Sound: On"
+                                    Content="Sound: Off"
                                     Style="{StaticResource TogglePillButton}"
                                     Click="SoundBtn_Click"
                                     Margin="0,0,5,0" />
@@ -485,6 +485,17 @@
                         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid>
+                                    <TextBlock Text="v1.15" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="Dec 24, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap">• Added Windows OneCore voice support (unlocks Microsoft Mark and extra Windows Speech voice packs) plus a More Voices button in Settings</TextBlock>
+                                <TextBlock Foreground="#D6F4F9" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap">• Defaulted Sound to Off on new installs (existing installs keep their saved setting)</TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid>
                                     <TextBlock Text="v1.14" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock Text="Dec 24, 2026" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
@@ -689,7 +700,7 @@
                                        RequestNavigate="GitHubLink_RequestNavigate">GitHub</Hyperlink>.
                         </TextBlock>
                         <TextBlock x:Name="VersionText"
-                                   Text="v1.14 · Last updated Dec 24, 2026"
+                                   Text="v1.15 · Last updated Dec 24, 2026"
                                    FontFamily="Consolas"
                                    FontSize="10.5"
                                    Foreground="{StaticResource DimBrush}"
@@ -762,12 +773,29 @@
                         </Grid>
 
                         <!-- Voice Picker -->
-                        <TextBlock Text="TTS VOICE"
-                                   FontFamily="Consolas"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{StaticResource MutedBrush}"
-                                   Margin="0,0,0,5" />
+                        <Grid Margin="0,0,0,5">
+                            <TextBlock Text="TTS VOICE"
+                                       FontFamily="Consolas"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="+ More voices"
+                                        ToolTip="Open Windows Speech settings to install more free voices"
+                                        Style="{StaticResource TogglePillButton}"
+                                        Padding="7,2"
+                                        FontSize="10.5"
+                                        Margin="0,0,5,0"
+                                        Click="MoreVoicesBtn_Click" />
+                                <Button Content="↻"
+                                        ToolTip="Refresh installed voices"
+                                        Style="{StaticResource TogglePillButton}"
+                                        Padding="6,2"
+                                        FontSize="11"
+                                        Click="RefreshVoicesBtn_Click" />
+                            </StackPanel>
+                        </Grid>
                         <ComboBox x:Name="VoiceCombo"
                                   Style="{StaticResource DarkComboBox}"
                                   SelectionChanged="VoiceCombo_SelectionChanged"

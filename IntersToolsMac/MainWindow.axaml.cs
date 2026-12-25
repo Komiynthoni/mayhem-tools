@@ -15,9 +15,9 @@ namespace IntersToolsMac;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.14";
-    private const string LastUpdated = "Dec 24, 2026 · 9:10 PM EST";
-    private static readonly Version CurrentVersion = new(1, 14);
+    private const string AppVersion = "v1.15";
+    private const string LastUpdated = "Dec 24, 2026 · 9:20 PM EST";
+    private static readonly Version CurrentVersion = new(1, 15);
     private const int DefaultRateWpm = 210;
 
     private static readonly string SettingsPath = System.IO.Path.Combine(
@@ -39,7 +39,7 @@ public partial class MainWindow : Window
     {
         public string? VoiceName { get; set; }
         public int RateWpm { get; set; } = DefaultRateWpm;
-        public bool SoundEnabled { get; set; } = true;
+        public bool SoundEnabled { get; set; }
         public bool AutoCopy { get; set; }
         public bool SnowEnabled { get; set; } = true;
     }

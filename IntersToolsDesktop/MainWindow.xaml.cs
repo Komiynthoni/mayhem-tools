@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.IO;
-using System.Speech.Synthesis;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -17,9 +16,9 @@ namespace IntersToolsDesktop;
 public partial class MainWindow : Window
 {
     private const int MaxLength = 9;
-    private const string AppVersion = "v1.14";
-    private const string LastUpdated = "Dec 24, 2026 · 9:10 PM EST";
-    private static readonly Version CurrentVersion = new(1, 14);
+    private const string AppVersion = "v1.15";
+    private const string LastUpdated = "Dec 24, 2026 · 9:20 PM EST";
+    private static readonly Version CurrentVersion = new(1, 15);
     private const int DefaultRate = 2;
     private const int DefaultVolume = 100;
 
@@ -43,7 +42,7 @@ public partial class MainWindow : Window
         public string? VoiceName { get; set; }
         public int Rate { get; set; } = DefaultRate;
         public int Volume { get; set; } = DefaultVolume;
-        public bool SoundEnabled { get; set; } = true;
+        public bool SoundEnabled { get; set; }
         public bool AutoCopy { get; set; }
         public bool SnowEnabled { get; set; } = true;
     }
@@ -92,7 +91,7 @@ public partial class MainWindow : Window
     private readonly List<SnowFlake> _snowFlakes = new();
     private readonly List<string> _installedVoices = new();
     private readonly Random _rng = new();
-    private readonly SpeechSynthesizer? _synth;
+    private readonly WindowsSpeechService _speech = new();
     private readonly DispatcherTimer _copyResetTimer;
     private readonly DispatcherTimer _toastHideTimer;
     private readonly DispatcherTimer _snowTimer;
@@ -125,18 +124,9 @@ public partial class MainWindow : Window
         VersionText.Text = $"{AppVersion} · Last updated {LastUpdated}";
         _settings = LoadSettings();
 
-        try
+        _installedVoices.AddRange(_speech.RefreshVoices());
+        if (!_speech.IsAvailable)
         {
-            _synth = new SpeechSynthesizer();
-            _synth.SetOutputToDefaultAudioDevice();
-            foreach (var voice in _synth.GetInstalledVoices().Where(v => v.Enabled))
-            {
-                _installedVoices.Add(voice.VoiceInfo.Name);
-            }
-        }
-        catch
-        {
-            _synth = null;
             SoundBtn.Visibility = Visibility.Collapsed;
             SpeakCodeBtn.Visibility = Visibility.Collapsed;
         }
@@ -159,7 +149,6 @@ public partial class MainWindow : Window
         _snowTimer.Tick += SnowTimer_Tick;
 
         InitSettingsUi();
-        ApplyVoiceSettings();
         BuildSlots();
         BuildKeyGrid();
         BuildGuideMiniKey();
@@ -179,7 +168,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _snowTimer.Stop();
-            _synth?.Dispose();
+            _speech.Dispose();
         };
     }
 
@@ -227,21 +216,13 @@ public partial class MainWindow : Window
         _isSyncingSettingsUi = true;
         try
         {
+            VoiceCombo.ItemsSource = null;
             VoiceCombo.ItemsSource = _installedVoices;
             if (_installedVoices.Count > 0)
             {
-                if (!string.IsNullOrEmpty(_settings.VoiceName) && _installedVoices.Contains(_settings.VoiceName))
-                {
-                    VoiceCombo.SelectedItem = _settings.VoiceName;
-                }
-                else
-                {
-                    string? current = _synth?.Voice?.Name;
-                    VoiceCombo.SelectedItem = (current is not null && _installedVoices.Contains(current))
-                        ? current
-                        : _installedVoices[0];
-                    _settings.VoiceName = VoiceCombo.SelectedItem as string;
-                }
+                string? resolved = _speech.ResolveVoiceName(_settings.VoiceName, _installedVoices);
+                VoiceCombo.SelectedItem = resolved;
+                _settings.VoiceName = resolved;
             }
 
             RateSlider.Value = _settings.Rate;
@@ -258,24 +239,6 @@ public partial class MainWindow : Window
         finally
         {
             _isSyncingSettingsUi = false;
-        }
-    }
-
-    private void ApplyVoiceSettings()
-    {
-        if (_synth is null)
-            return;
-
-        try
-        {
-            if (!string.IsNullOrEmpty(_settings.VoiceName) && _installedVoices.Contains(_settings.VoiceName))
-                _synth.SelectVoice(_settings.VoiceName);
-            _synth.Rate = _settings.Rate;
-            _synth.Volume = _settings.Volume;
-        }
-        catch
-        {
-            // Ignore unsupported voice errors
         }
     }
 
@@ -744,19 +707,10 @@ public partial class MainWindow : Window
 
     private void Speak(string text, bool force = false, int? rateOverride = null)
     {
-        if ((!_settings.SoundEnabled && !force) || _synth is null)
+        if ((!_settings.SoundEnabled && !force) || !_speech.IsAvailable)
             return;
 
-        try
-        {
-            _synth.Rate = rateOverride ?? _settings.Rate;
-            _synth.SpeakAsyncCancelAll();
-            _synth.SpeakAsync(text);
-        }
-        catch
-        {
-            // Ignore audio device errors
-        }
+        _speech.Speak(text, _settings.VoiceName, rateOverride ?? _settings.Rate, _settings.Volume);
     }
 
     private void CopyCurrentOutput()
@@ -947,7 +901,7 @@ public partial class MainWindow : Window
     private void ClearBtn_Click(object sender, RoutedEventArgs e)
     {
         CodeInput.Text = string.Empty;
-        _synth?.SpeakAsyncCancelAll();
+        _speech.Cancel();
         CodeInput.Focus();
     }
 
@@ -987,9 +941,29 @@ public partial class MainWindow : Window
     {
         _settings.SoundEnabled = !_settings.SoundEnabled;
         if (!_settings.SoundEnabled)
-            _synth?.SpeakAsyncCancelAll();
+            _speech.Cancel();
         UpdateSoundButtonUi();
         SaveSettings();
+    }
+
+    private void MoreVoicesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:speech") { UseShellExecute = true });
+        }
+        catch
+        {
+            ShowToast("Open Windows Settings → Time & language → Speech");
+        }
+    }
+
+    private void RefreshVoicesBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _installedVoices.Clear();
+        _installedVoices.AddRange(_speech.RefreshVoices());
+        InitSettingsUi();
+        ShowToast($"Found {_installedVoices.Count} voice{(_installedVoices.Count == 1 ? "" : "s")}");
     }
 
     private void SettingsBtn_Click(object sender, RoutedEventArgs e) =>
@@ -1008,7 +982,6 @@ public partial class MainWindow : Window
         if (VoiceCombo.SelectedItem is string voiceName)
         {
             _settings.VoiceName = voiceName;
-            ApplyVoiceSettings();
             SaveSettings();
         }
     }
@@ -1020,7 +993,6 @@ public partial class MainWindow : Window
         int rate = (int)Math.Round(e.NewValue);
         _settings.Rate = rate;
         RateValueText.Text = FormatRate(rate);
-        ApplyVoiceSettings();
         SaveSettings();
     }
 
@@ -1031,7 +1003,6 @@ public partial class MainWindow : Window
         int volume = (int)Math.Round(e.NewValue);
         _settings.Volume = volume;
         VolumeValueText.Text = $"{volume}%";
-        ApplyVoiceSettings();
         SaveSettings();
     }
 
@@ -1063,7 +1034,6 @@ public partial class MainWindow : Window
         _settings.AutoCopy = false;
         _settings.SnowEnabled = true;
         InitSettingsUi();
-        ApplyVoiceSettings();
         UpdateSnowVisibility();
         SaveSettings();
     }
@@ -1347,7 +1317,7 @@ public partial class MainWindow : Window
         if (TranslatorView.Visibility == Visibility.Visible)
         {
             CodeInput.Text = string.Empty;
-            _synth?.SpeakAsyncCancelAll();
+            _speech.Cancel();
             CodeInput.Focus();
         }
     }
